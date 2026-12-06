@@ -18,15 +18,20 @@ Scene *Scene::setAntialiasSampleCount(int count) {
   return this;
 }
 
-std::vector<std::shared_ptr<Shape>> Scene::getShapeList() const {
-  return shapes;
+Scene *Scene::setFallbackShader(std::shared_ptr<Shader> shader) {
+  fallbackShader = shader;
+  return this;
 }
+
+
+std::vector<std::shared_ptr<Shape>> Scene::getShapeList() const { return shapes; }
 
 std::vector<PointLight> Scene::getLightList() const { return lights; }
 
-int Scene::getAntialiasSampleCount() const {
-  return antialias_sample_count;
-}
+int Scene::getAntialiasSampleCount() const { return antialias_sample_count; }
+
+std::shared_ptr<Shader> Scene::getFallbackShader() const { return fallbackShader; }
+
 
 bool Scene::hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const {
   // printf("n shapes: %zu, n lights: %zu\n", shapes.size(), lights.size());
@@ -49,14 +54,13 @@ bool Scene::hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) 
   }
   hitRecord = closestHit;
   hitRecord.lights = &lights;
+  hitRecord.scene = this;
 
   return _hit;
 }
 
 Color Scene::computeRayColor(const Ray &r, int depth) const {
-  if (depth <= 0) {
-    return bgColor;
-  }
+  if (depth <= 0) { return bgColor; }
 
   float t_min = 0.001f;// Avoid self-intersection
   float t_max = std::numeric_limits<float>::max();// No upper limit for now
@@ -71,18 +75,17 @@ Color Scene::computeRayColor(const Ray &r, int depth) const {
     return (1.0 - t) * Color(1.f, 1.f, 1.f) + t * Color(0.5, 0.7, 1.0);*/
     return bgColor;
   }
+
   std::shared_ptr<Shader> shader = sceneHit.shape->getShader();
-  if (shader != nullptr) {
-    return shader->getColor(sceneHit);
-  }
-  NormalShader fallbackShader;
-  return fallbackShader.getColor(sceneHit);
+  if (shader == nullptr) { shader = fallbackShader; }
+
+  return shader->getColor(sceneHit, depth - 1);
 }
 
 
 float randomOffset() {
-  static std::uniform_real_distribution<double> distribution(0.0, 1.0);
-  static std::mt19937 generator;
+  thread_local std::uniform_real_distribution<double> distribution(0.0, 1.0);
+  thread_local std::mt19937 generator;
   return distribution(generator);
 }
 
@@ -93,7 +96,7 @@ void Scene::render(Framebuffer &fb, Camera *cam, int maxDepth) const {
       Color c(0.f, 0.f, 0.f);
       if (antialias_sample_count <= 1) {
         Ray r = cam->generateRay(x + 0.5f, y + 0.5f);
-        c = computeRayColor(r, 1);
+        c = computeRayColor(r, maxDepth);
       } else {
         for (int p = 0; p < antialias_sample_count; ++p) {
           for (int q = 0; q < antialias_sample_count; ++q) {
@@ -101,7 +104,7 @@ void Scene::render(Framebuffer &fb, Camera *cam, int maxDepth) const {
             float pOffset = (p + randomOffset()) / antialias_sample_count;
             float qOffset = (q + randomOffset()) / antialias_sample_count;
             Ray r = cam->generateRay(x + pOffset, y + qOffset);
-            c += computeRayColor(r, 1);
+            c += computeRayColor(r, maxDepth);
           }
         }
         c /= (antialias_sample_count * antialias_sample_count);

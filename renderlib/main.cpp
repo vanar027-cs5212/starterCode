@@ -10,6 +10,7 @@
 #include "NormalShader.h"
 #include "LambertianShader.h"
 #include "BlinnPhongShader.h"
+#include "MirrorShader.h"
 
 
 using namespace std;
@@ -25,25 +26,28 @@ void drawFlag(Framebuffer &fb);
 void drawScene(Framebuffer &fb);
 void zach();
 void drawLandBPShaders();
+void drawMirrorScene();
 
 int main(int argc, char **argv) {
   auto fb = Framebuffer(200, 200);
   cout << "Framebuffer size: " << fb.getWidth() << "x" << fb.getHeight() << endl;
 
-  fb.clearToGradient(Color(1.f, 0.f, 0.f), Color(0.f, 0.f, 1.f));
-  fb.exportAsPNG(fpath("output_gradient.png"));
-  cout << "Gradient exported to " << fpath("output_gradient.png") << endl;
+  // fb.clearToGradient(Color(1.f, 0.f, 0.f), Color(0.f, 0.f, 1.f));
+  // fb.exportAsPNG(fpath("output_gradient.png"));
+  // cout << "Gradient exported to " << fpath("output_gradient.png") << endl;
   fb.clearToColor(Color(0, 0, 0, 0));
   visualizeRay(fb, 100.f, 1.f);
   fb.exportAsPNG(fpath("output_rays.png"));
+  cout << "Framebuffer with rays exported to " << fpath("output_rays.png") << endl;
   // createAnimation(fb);
-  drawSphere(fb);
-  drawOverlappingSpheres(fb, Color(0.f, 1.f, 0.f), Color(1.f, 0.f, 0.f));
+  // drawSphere(fb);
+  // drawOverlappingSpheres(fb, Color(0.f, 1.f, 0.f), Color(1.f, 0.f, 0.f));
   // drawStripes(fb);
 
   // drawScene(fb);
 
-  drawLandBPShaders();
+  // drawLandBPShaders();
+  drawMirrorScene();
 
   return 0;
 }
@@ -196,7 +200,7 @@ void drawLandBPShaders() {
     ->addShape(make_shared<Sphere>(Point3(3, 3, -10), 1.5, make_shared<LambertianShader>(Color(0.f, 0.5f, 1.f))));
 
   printf("Created scene with %zu shapes and %zu lights\n", scene->getShapeList().size(), scene->getLightList().size());
-  scene->render(fb, p, 0);
+  scene->render(fb, p, 1);
   fb.exportAsPNG(fpath("output_lambertian_9.png"));
   printf("Framebuffer with lambertian scene exported to %s\n", fpath("output_lambertian_9.png").c_str());
 
@@ -212,7 +216,42 @@ void drawLandBPShaders() {
     ->addShape(make_shared<Sphere>(Point3(-3, 3, -10), 1.5, make_shared<BlinnPhongShader>(Color(1.f, 0.5f, 0.f), Color(0.f, 0.5f, 1.f), 128)))
     ->addShape(make_shared<Sphere>(Point3(0, 3, -10), 1.5, make_shared<BlinnPhongShader>(Color(0.5f, 0.f, 1.f), Color(1.f, 0.5f, 0.f), 256)))
     ->addShape(make_shared<Sphere>(Point3(3, 3, -10), 1.5, make_shared<BlinnPhongShader>(Color(0.f, 0.5f, 1.f), Color(0.5f, 1.f, 0.f), 512)));
-  scene2->render(fb, p, 0);
+  scene2->render(fb, p, 1);
   fb.exportAsPNG(fpath("output_blinnphong_9.png"));
   printf("Framebuffer with blinn-phong scene exported to %s\n", fpath("output_blinnphong_9.png").c_str());
+}
+
+void drawMirrorScene() {
+  Framebuffer fb(500, 500);
+
+  Point3 camPos(0.0, 3.0, 4.0);
+  Vec3 viewDir(0.0, -1.5, -3.0);
+  Vec3 W = unit_vector(-viewDir);
+  Vec3 U = unit_vector(cross(Vec3(0.0, 1.0, 0.0), W));
+  Vec3 V = cross(W, U);
+
+  auto *cam = new PerspectiveCamera(camPos, U, V, W, fb.getWidth(), fb.getHeight(), 0.5f, 0.4f);
+
+  auto *scene = new Scene(Color(0.2f, 0.3f, 0.5f));
+  scene
+    ->setAntialiasSampleCount(4)
+    ->addLight(PointLight(Point3(5.0, 10.0, 5.0), Color(1.f, 1.f, 1.f)))
+    ->addShape(make_shared<Triangle>(
+      Point3(-50.0, 0.0, 50.0),
+      Point3(50.0, 0.0, 50.0),
+      Point3(0.0, 0.0, -100.0),
+      Vec3(-1, 0.1, 1),
+      Vec3(1, 0.1, 1),
+      Vec3(0, 0.1, -1),
+      make_shared<NormalShader>()))
+    // make_shared<LambertianShader>(Color(0.5f, 0.5f, 0.5f))))
+    ->addShape(make_shared<Sphere>(
+      Point3(-2.5, 1.0, -2.2), 1.0, make_shared<NormalShader>()))
+    ->addShape(make_shared<Sphere>(
+      Point3(0.0, 1.10, -4.0), 1.10, make_shared<MirrorShader>()))
+    ->addShape(make_shared<Sphere>(
+      Point3(2.5, 1.5, -4.0), 1.0, make_shared<BlinnPhongShader>(Color(1.f, 0.f, 0.f), Color(1.f, 1.f, 1.f), 64.f)));
+  scene->render(fb, cam, 5);
+  fb.exportAsPNG(fpath("output_mirror.png"));
+  printf("Framebuffer with mirror scene exported to %s\n", fpath("output_mirror.png").c_str());
 }

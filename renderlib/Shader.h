@@ -7,7 +7,8 @@ struct HitRecord;
 class Shader {
   public:
     Shader() {};
-    virtual const Color getColor(const HitRecord &hitRecord) const = 0;
+    virtual ~Shader() = default;
+    virtual const Color getColor(const HitRecord &hitRecord, int depth = 1) const = 0;
 };
 
 #endif// SHADER_H

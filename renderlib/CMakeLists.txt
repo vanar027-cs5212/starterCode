@@ -14,6 +14,7 @@ Shader.h
 SolidShader.h
 LambertianShader.h
 BlinnPhongShader.h
+MirrorShader.h
 Shape.h
 Sphere.h Sphere.cpp
 Triangle.h Triangle.cpp

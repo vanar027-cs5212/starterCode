@@ -116,7 +116,7 @@ void Framebuffer::exportAsPNG(const std::string &filename) const {
       png::byte a = static_cast<png::byte>(clr.a() * 255.0);
       // printf("a: %d\n", a);
       // printf("imData[%d][%d] = png::rgba_pixel(%d, %d, %d, %d)\n", x, y, r, g, b, a);
-      imData[y][x] = png::rgba_pixel(r, g, b, a);
+      imData[height - 1 - y][x] = png::rgba_pixel(r, g, b, a);
     }
   }
   imData.write(filename);

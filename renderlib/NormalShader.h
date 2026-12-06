@@ -5,7 +5,7 @@
 class NormalShader : public Shader {
   public:
     NormalShader() {};
-    const Color getColor(const HitRecord &hitRecord) const override { return getColor(hitRecord.normal); };
+    const Color getColor(const HitRecord &hitRecord, int = 1) const override { return getColor(hitRecord.normal); };
 
     const Color getColor(const Vec3 &normal) const {
       // normalize ray direction

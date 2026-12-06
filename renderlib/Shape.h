@@ -8,6 +8,7 @@
 #include "Shader.h"
 #include "Ray.h"
 
+class Scene;
 class Shape;
 
 struct HitRecord {
@@ -16,7 +17,8 @@ struct HitRecord {
     double t;// the ray parameter at which the hit occurred
     Vec3 viewDirection;// the direction of the incoming ray
 
-    const Shape *shape = nullptr;// TODO: why on earth can i not make this a shared_ptr
+    const Shape *shape = nullptr;// TODO: how do i make this a shared_ptr
+    const Scene *scene = nullptr;
     const std::vector<PointLight> *lights = nullptr;
 };
 

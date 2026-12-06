@@ -63,7 +63,7 @@ class BlinnPhongShader : public Shader {
     //   return result;
     // }
 
-    const Color getColor(const HitRecord &hitRecord) const override {
+    const Color getColor(const HitRecord &hitRecord, int = 1) const override {
       // return Color(255, 0, 0);
       Vec3 viewDir = unit_vector(-hitRecord.viewDirection);
       Color result = Color(0, 0, 0);

@@ -7,7 +7,7 @@ class SolidShader : public Shader {
     SolidShader() {};
     SolidShader(const Color &c) : color(c) {};
 
-    const Color getColor(const HitRecord &) const override {
+    const Color getColor(const HitRecord &, int = 1) const override {
       // std::cout << "Getting solid color: " << color.toString() << std::endl;
       return color;
     };

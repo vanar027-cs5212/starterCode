@@ -8,7 +8,7 @@ class LambertianShader : public Shader {
     LambertianShader() {};
     LambertianShader(const Color &kd) : kd(kd) {};
 
-    const Color getColor(const HitRecord &hitRecord) const override {
+    const Color getColor(const HitRecord &hitRecord, int = 1) const override {
       Vec3 normal = hitRecord.normal.normalized();
       Color result(0, 0, 0);
       for (const PointLight &light : *hitRecord.lights) {

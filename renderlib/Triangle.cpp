@@ -46,9 +46,12 @@ bool Triangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hi
   if (beta < 0.0f || beta > 1.0f - gamma)
     return false;
 
+
+  float alpha = 1.0f - beta - gamma;
+
   // Set the hit record
   hitRecord.point = r.at(t);
-  hitRecord.normal = cross((b - a), (c - a)).normalized();
+  hitRecord.normal = unit_vector(alpha * na + beta * nb + gamma * nc);
   hitRecord.t = t;
   hitRecord.viewDirection = r.direction();
 
