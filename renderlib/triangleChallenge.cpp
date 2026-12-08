@@ -47,11 +47,11 @@ int main(int argc, char *argv[]) {
   Scene *normalScene = new Scene();
   solidScene
     ->setAntialiasSampleCount(1)
-    ->addLight(PointLight(Point3(0, 0, 0), Color(1, 1, 1)));
+    ->addLight(PointLight(Point3(0, 0, 1000), Color(1, 1, 1)));
   normalScene
     ->setAntialiasSampleCount(1)
-    ->addLight(PointLight(Point3(0, 0, 0), Color(1, 1, 1)));
-  for (int i = 0; i < allFloats.size(); i += 9) {
+    ->addLight(PointLight(Point3(0, 0, 1000), Color(1, 1, 1)));
+  for (size_t i = 0; i + 8 < allFloats.size(); i += 9) {
     /*printf(
       "Adding triangle with vertices: "
       "(%.3f, %.3f, %.3f), "
@@ -75,7 +75,8 @@ int main(int argc, char *argv[]) {
   }
 
   Framebuffer fb(800, 800);
-  PerspectiveCamera *cam = new PerspectiveCamera(Vec3(0, 0, 3), Vec3(1, 0, 0), Vec3(0, -1, 0), Vec3(0, 0, 1), fb.getWidth(), fb.getHeight(), 1.0f, 1.0f);
+  fb.clearToColor(Color(0.1, 0.1, 0.1));
+  PerspectiveCamera *cam = new PerspectiveCamera(Vec3(0, 0, 3), Vec3(1, 0, 0), Vec3(0, 1, 0), Vec3(0, 0, 1), fb.getWidth(), fb.getHeight(), 1.0f, 1.0f);
 
   std::cout << "rendering solidScene" << endl;
   solidScene->render(fb, cam, 1);

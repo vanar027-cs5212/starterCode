@@ -2,6 +2,7 @@ include_directories(${CMAKE_SOURCE_DIR}/src)
 
 find_package(OpenMP)
 
+# Set up renderlib
 add_library(renderlib
 Camera.h Camera.cpp
 Color.h
@@ -15,18 +16,30 @@ SolidShader.h
 LambertianShader.h
 BlinnPhongShader.h
 MirrorShader.h
+DiffuseShader.h
 Shape.h
 Sphere.h Sphere.cpp
 Triangle.h Triangle.cpp
 )
 
-# target_link_libraries(renderlib PUBLIC PNG::PNG)
-# target_link_libraries(renderlib PUBLIC ZLIB::ZLIB)
+# Link renderlib to external libs
+target_link_libraries(renderlib PUBLIC cs4212-util)
+target_link_libraries(renderlib PUBLIC PNG::PNG)
+target_link_libraries(renderlib PUBLIC ZLIB::ZLIB)
 
+if (OpenMP_CXX_FOUND)
+  target_link_libraries(renderlib PRIVATE OpenMP::OpenMP_CXX)
+endif()
+
+# Create executables & link to renderlib [which links to other needed libs]
 add_executable(main main.cpp)
-add_executable(tmp tmp.cpp)
-add_executable(triangleChallenge triangleChallenge.cpp)
+target_link_libraries(main renderlib)
 
+add_executable(tmp tmp.cpp)
+target_link_libraries(tmp renderlib)
+
+add_executable(triangleChallenge triangleChallenge.cpp)
+target_link_libraries(triangleChallenge renderlib)
 add_custom_command(
   TARGET triangleChallenge POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -34,14 +47,5 @@ add_custom_command(
           $<TARGET_FILE_DIR:triangleChallenge>/trilist.dat
 )
 
-target_link_libraries(renderlib PUBLIC cs4212-util)
-target_link_libraries(renderlib PUBLIC PNG::PNG)
-
-target_link_libraries(main renderlib)
-if (OpenMP_CXX_FOUND)
-  target_link_libraries(renderlib PRIVATE OpenMP::OpenMP_CXX)
-endif()
-
-target_link_libraries(tmp renderlib)
-
-target_link_libraries(triangleChallenge renderlib)
+add_executable(triangleSpeedTest triangleSpeedTest.cpp)
+target_link_libraries(triangleSpeedTest renderlib)

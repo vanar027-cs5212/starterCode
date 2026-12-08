@@ -5,7 +5,27 @@
 class NormalShader : public Shader {
   public:
     NormalShader() {};
-    const Color getColor(const HitRecord &hitRecord, int = 1) const override { return getColor(hitRecord.normal); };
+    const Color getColor(const HitRecord &hitRecord, int = 1) const override {
+      Color clr = getColor(hitRecord.normal);
+
+      // Attenuate normal color by the fraction of unoccluded lights
+      if (hitRecord.scene != nullptr && hitRecord.lights != nullptr && !hitRecord.lights->empty()) {
+        int litCount = 0;
+        for (const PointLight &light : *hitRecord.lights) {
+          Vec3 toLight = light.position - hitRecord.point;
+          double lightDist = toLight.length();
+          Ray shadowRay(hitRecord.point, toLight / lightDist);
+          HitRecord shadowHit;
+          if (!hitRecord.scene->hit(shadowRay, 0.001, lightDist, shadowHit)) {
+            ++litCount;
+          }
+        }
+        double shadowFactor = static_cast<double>(litCount) / hitRecord.lights->size();
+        clr *= shadowFactor;
+      }
+
+      return clr;
+    };
 
     const Color getColor(const Vec3 &normal) const {
       // normalize ray direction

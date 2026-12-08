@@ -22,7 +22,25 @@ class MirrorShader : public Shader {
       Ray reflectedRay(hitRecord.point, reflectedDir);
 
       // This depth is already decremented from the scene computeRayColor call, so we don't need to change it here
-      return hitRecord.scene->computeRayColor(reflectedRay, depth);
+      Color reflectedColor = hitRecord.scene->computeRayColor(reflectedRay, depth);
+
+      // Attenuate reflected color by the fraction of unoccluded lights at the hit point
+      if (hitRecord.lights != nullptr && !hitRecord.lights->empty()) {
+        int litCount = 0;
+        for (const PointLight &light : *hitRecord.lights) {
+          Vec3 toLight = light.position - hitRecord.point;
+          double lightDist = toLight.length();
+          Ray shadowRay(hitRecord.point, toLight / lightDist);
+          HitRecord shadowHit;
+          if (!hitRecord.scene->hit(shadowRay, 0.001, lightDist, shadowHit)) {
+            ++litCount;
+          }
+        }
+        double shadowFactor = static_cast<double>(litCount) / hitRecord.lights->size();
+        reflectedColor *= shadowFactor;
+      }
+
+      return reflectedColor;
     }
 };
 

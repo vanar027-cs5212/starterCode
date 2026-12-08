@@ -3,6 +3,10 @@
 #include "NormalShader.h"
 #include "Shader.h"
 
+// Initialize fallbackShader in Scene.cpp to avoid circular header dependency with NormalShader.h
+Scene::Scene() : bgColor(0, 0, 0, 1), fallbackShader(std::make_shared<NormalShader>()) {}
+Scene::Scene(const Color &bgColor) : bgColor(bgColor), fallbackShader(std::make_shared<NormalShader>()) {}
+
 Scene *Scene::addShape(std::shared_ptr<Shape> shape) {
   shapes.push_back(shape);
   return this;
@@ -20,6 +24,14 @@ Scene *Scene::setAntialiasSampleCount(int count) {
 
 Scene *Scene::setFallbackShader(std::shared_ptr<Shader> shader) {
   fallbackShader = shader;
+  return this;
+}
+
+
+Scene *Scene::setSkyGradient(const Color &bottomColor, const Color &topColor) {
+  useSkyGradient = true;
+  skyBottomColor = bottomColor;
+  skyTopColor = topColor;
   return this;
 }
 
@@ -67,12 +79,11 @@ Color Scene::computeRayColor(const Ray &r, int depth) const {
 
   HitRecord sceneHit;
   if (!hit(r, t_min, t_max, sceneHit)) {// If no hit, return background color
-    /*
-    // TODO: customizable gradient background?
-    Vec3 unitDirection = r.direction().normalized();
-    double t = 0.5 * (unitDirection.y() + 1.0);
-    // Linear interpolation between white and light blue
-    return (1.0 - t) * Color(1.f, 1.f, 1.f) + t * Color(0.5, 0.7, 1.0);*/
+    if (useSkyGradient) {
+      Vec3 unitDirection = r.direction().normalized();
+      double t = 0.5 * (unitDirection.y() + 1.0);
+      return (1.0 - t) * skyBottomColor + t * skyTopColor;
+    }
     return bgColor;
   }
 
@@ -85,7 +96,7 @@ Color Scene::computeRayColor(const Ray &r, int depth) const {
 
 float randomOffset() {
   thread_local std::uniform_real_distribution<double> distribution(0.0, 1.0);
-  thread_local std::mt19937 generator;
+  thread_local std::mt19937 generator(std::random_device{}());
   return distribution(generator);
 }
 

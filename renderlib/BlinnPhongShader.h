@@ -67,12 +67,29 @@ class BlinnPhongShader : public Shader {
       // return Color(255, 0, 0);
       Vec3 viewDir = unit_vector(-hitRecord.viewDirection);
       Color result = Color(0, 0, 0);
+      if (hitRecord.lights == nullptr) return result;
+      Vec3 normal = hitRecord.normal.normalized();
 
       for (const auto &light : *hitRecord.lights) {
-        Vec3 lightDir = unit_vector(light.position - hitRecord.point);
-        double diff = std::max(0.0, dot(lightDir, hitRecord.normal.normalized()));
-        Vec3 halfDir = unit_vector(lightDir + viewDir);
-        double specularity = std::pow(std::max(0.0, dot(hitRecord.normal.normalized(), halfDir)), shininess);
+        // Compute direction and distance to the light source
+        Vec3 toLight = light.position - hitRecord.point;
+        double lightDist = toLight.length();
+        Vec3 lightDir = toLight / lightDist;
+
+        // Cast shadow ray; skip diffuse and specular contributions if occluded
+        if (hitRecord.scene != nullptr) {
+          Ray shadowRay(hitRecord.point, lightDir);
+          HitRecord shadowHit;
+          if (hitRecord.scene->hit(shadowRay, 0.001, lightDist, shadowHit))
+            continue;
+        }
+
+        double diff = std::max(0.0, dot(lightDir, normal));
+        double specularity = 0.0;
+        if (diff > 0.0) {
+          Vec3 halfDir = unit_vector(lightDir + viewDir);
+          specularity = std::pow(std::max(0.0, dot(normal, halfDir)), shininess);
+        }
         result += light.intensity * (diff * color + specularity * specColor);
       }
       for (int i = 0; i < 3; ++i) {

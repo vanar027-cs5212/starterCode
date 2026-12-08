@@ -39,13 +39,14 @@ class Vec3 {
 
     Vec3 &operator/=(double t) { return *this *= 1 / t; }
 
-    bool operator==(Vec3 &other) {
+    bool operator==(const Vec3 &other) const {
       return e[0] == other.e[0] && e[1] == other.e[1] && e[2] == other.e[2];
     }
 
 
     Vec3 normalized() const {
-      return Vec3(e[0] / length(), e[1] / length(), e[2] / length());
+      double len = length();
+      return len > 0.0 ? Vec3(e[0] / len, e[1] / len, e[2] / len) : Vec3(0, 0, 0);
     }
 
     double length() const {

@@ -1,4 +1,5 @@
 #include "Framebuffer.h"
+#include <algorithm>
 #include <png++/png.hpp>
 
 Framebuffer::Framebuffer() : Framebuffer(1000, 1000) {};
@@ -50,14 +51,14 @@ void Framebuffer::clearToStripes(const std::vector<Color> &colors, const std::ve
   int numWidths = stripeWidths.size();
   if (numColors == 0 || numWidths == 0) return;
 
+  // Calculate the total width of all stripes once
+  int totalWidth = 0;
+  for (int w : stripeWidths) totalWidth += w;
+  if (totalWidth <= 0) return;
+
   for (int y = 0; y < height; y++) {
     for (int x = 0; x < width; x++) {
       int position = vertical ? x : y;
-      // int dimension = vertical ? width : height;
-
-      // Calculate the total width of all stripes
-      int totalWidth = 0;
-      for (int w : stripeWidths) totalWidth += w;
 
       // Determine the current position within the repeating pattern
       int posInPattern = position % totalWidth;
@@ -98,24 +99,13 @@ void Framebuffer::setPixelColor(int idx, const Color &c) { fbStorage[idx] = c; }
 
 void Framebuffer::exportAsPNG(const std::string &filename) const {
   png::image<png::rgba_pixel> imData(width, height);
-  int i = 0;
-  for (Color clr : fbStorage) {
-    // printf("Framebuffer pixel color: @ fbStorage[%d] = %s\n", i++, clr.toString().c_str());
-  }
   for (int y = 0; y < height; y++) {
     for (int x = 0; x < width; x++) {
-      // printf("Exporting framebuffer to PNG: %d/%d pixels completed.\n", y * width + x, width * height);
       Color clr = fbStorage[y * width + x];
-      // printf("clr: %s", clr.toString().c_str());
-      png::byte r = static_cast<png::byte>(clr.x() * 255.0);
-      // printf("r: %d\n", r);
-      png::byte g = static_cast<png::byte>(clr.y() * 255.0);
-      // printf("g: %d\n", g);
-      png::byte b = static_cast<png::byte>(clr.z() * 255.0);
-      // printf("b: %d\n", b);
-      png::byte a = static_cast<png::byte>(clr.a() * 255.0);
-      // printf("a: %d\n", a);
-      // printf("imData[%d][%d] = png::rgba_pixel(%d, %d, %d, %d)\n", x, y, r, g, b, a);
+      png::byte r = static_cast<png::byte>(std::clamp(clr.x(), 0.0, 1.0) * 255.0);
+      png::byte g = static_cast<png::byte>(std::clamp(clr.y(), 0.0, 1.0) * 255.0);
+      png::byte b = static_cast<png::byte>(std::clamp(clr.z(), 0.0, 1.0) * 255.0);
+      png::byte a = static_cast<png::byte>(std::clamp(static_cast<double>(clr.a()), 0.0, 1.0) * 255.0);
       imData[height - 1 - y][x] = png::rgba_pixel(r, g, b, a);
     }
   }

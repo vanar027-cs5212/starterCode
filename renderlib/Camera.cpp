@@ -31,7 +31,7 @@ PerspectiveCamera::PerspectiveCamera(const Point3 &origin, const Vec3 &U, const 
 PerspectiveCamera::PerspectiveCamera(const Point3 &origin, const Vec3 &U, const Vec3 &V, const Vec3 &W, int pixel_width, int pixel_height) : Camera(origin, U, V, W, pixel_width, pixel_height), focal_length(DEFAULT_FOCAL_LENGTH) {}// Default viewport_width to 1.0f
 PerspectiveCamera::PerspectiveCamera(const Point3 &origin, int pixel_width, int pixel_height, float viewport_width, float focal_length) : Camera(origin, pixel_width, pixel_height, viewport_width), focal_length(focal_length) {}
 PerspectiveCamera::PerspectiveCamera(int pixel_width, int pixel_height, float viewport_width, float focal_length) : Camera(pixel_width, pixel_height, viewport_width), focal_length(focal_length) {}
-PerspectiveCamera::PerspectiveCamera(int pixel_width, int pixel_height, float viewport_width) : Camera(pixel_height, pixel_width, viewport_width), focal_length(DEFAULT_FOCAL_LENGTH) {}
+PerspectiveCamera::PerspectiveCamera(int pixel_width, int pixel_height, float viewport_width) : Camera(pixel_width, pixel_height, viewport_width), focal_length(DEFAULT_FOCAL_LENGTH) {}
 PerspectiveCamera::PerspectiveCamera(int pixel_width, int pixel_height) : Camera(pixel_width, pixel_height), focal_length(DEFAULT_FOCAL_LENGTH) {}
 PerspectiveCamera::PerspectiveCamera() : PerspectiveCamera(DEFAULT_PIXEL_WIDTH, DEFAULT_PIXEL_HEIGHT) {}
 

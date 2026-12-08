@@ -1,8 +1,17 @@
+# Student-Added
+## Bronze
+* Testing ray-triangle
+  * `./buildVCPkg/renderlib/triangleSpeedTest`
+* Testing CLI
+  * `for w in {100,200,500,1000}; for h in {100,200,500,1000}; do; ./main -w $w -h $h -s; done` (works in zsh)
+
+
 ## Testing vec3
 `cmake --preset=default && cd buildVCPkg && cmake --build . && ./utests/utest_vec3`
 
 This project uses CMake and vcpkg for managing C++ dependencies. It serves as a simple example to test your build setup before we get into more complicated code.
 
+# Existing
 ## Building Using CMake Presets
 
 We have several CMake Build Presets that are outlined in the CMakePresets.json. Some are for building for Release or Debug mode. Running the default setup is just fine too.

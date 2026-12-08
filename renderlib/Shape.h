@@ -25,6 +25,8 @@ struct HitRecord {
 // Abstract base class for anything a ray can intersect.
 class Shape {
   public:
+    virtual ~Shape() = default;
+
     // Returns true if r hits this shape for some t in [t_min, t_max].
     // On a hit, fills in hitRecord record with the closest such intersection.
     virtual bool hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const = 0;

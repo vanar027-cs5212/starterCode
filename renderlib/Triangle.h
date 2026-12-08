@@ -13,10 +13,20 @@ class Triangle : public Shape {
 
     bool hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hitRecord) const override;
 
-  private:
+  protected:
     // float a, b, c;
     Point3 a, b, c;
     Vec3 na, nb, nc;
 };
 
+class CramerTriangle : public Triangle {
+  public:
+    CramerTriangle(const Point3 &a, const Point3 &b, const Point3 &c, std::shared_ptr<Shader> shader = nullptr) : Triangle(a, b, c, shader) {}
+    CramerTriangle(const Point3 &a, const Point3 &b, const Point3 &c, const Vec3 &na, const Vec3 &nb, const Vec3 &nc, std::shared_ptr<Shader> shader = nullptr) : Triangle(a, b, c, na, nb, nc, shader) {}
+
+    bool hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hitRecord) const override;
+};
+
+
 #endif// TRIANGLE_H
+

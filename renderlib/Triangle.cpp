@@ -1,11 +1,55 @@
 #include "Triangle.h"
+#include <cmath>
 
-// ⃗p = ⃗a + β(⃗b −⃗a) + γ(⃗c −⃗a)
-
-// ⃗p(α, β, γ) = α⃗a + β⃗b + γ⃗c
 
 bool Triangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hitRecord) const {
-  // Using the Möller–Trumbore intersection algorithm
+  constexpr double EPSILON = 1e-8;
+
+  Vec3 edge1 = b - a;
+  Vec3 edge2 = c - a;
+
+  Vec3 pvec = cross(r.direction(), edge2);
+  double det = dot(edge1, pvec);
+
+  // Ray is parallel to the triangle plane (use det < EPSILON for backface culling)
+  if (std::fabs(det) < EPSILON)
+    return false;
+
+  double inv_det = 1.0 / det;
+
+  // Calculate beta (barycentric weight for vertex b)
+  Vec3 tvec = r.origin() - a;
+  double beta = dot(tvec, pvec) * inv_det;
+  if (beta < 0.0 || beta > 1.0)
+    return false;
+
+  // Calculate gamma (barycentric weight for vertex c)
+  Vec3 qvec = cross(tvec, edge1);
+  double gamma = dot(r.direction(), qvec) * inv_det;
+  if (gamma < 0.0 || beta + gamma > 1.0)
+    return false;
+
+  // Calculate ray parameter t
+  double t = dot(edge2, qvec) * inv_det;
+  if (t < ray_tmin || t > ray_tmax)
+    return false;
+
+  double alpha = 1.0 - beta - gamma;
+
+  // Set the hit record
+  hitRecord.t = t;
+  hitRecord.point = r.at(t);
+  hitRecord.normal = unit_vector(alpha * na + beta * nb + gamma * nc);
+  hitRecord.viewDirection = r.direction();
+
+  return true;
+};
+
+bool CramerTriangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hitRecord) const {
+  /** keeping this for posterity  */
+  // ⃗p = ⃗a + β(⃗b −⃗a) + γ(⃗c −⃗a)
+  // ⃗p(α, β, γ) = α⃗a + β⃗b + γ⃗c
+  // Using the Cramer's rule method for ray-triangle intersection
   // Set up all the necessary variables
   float _a = a.x() - b.x(),
         _b = a.y() - b.y(),
@@ -29,6 +73,8 @@ bool Triangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hi
 
   // Calculate the determinant
   float M = (_a * _eihf) + (_b * _gfdi) + (_c * _dheg);
+  if (std::fabs(M) < 1e-8f)
+    return false;
 
   // Calculate ray parameter & ensure it's in range
   float t = -(_f * _akjb + _e * _jcal + _d * _blkc) / M;
@@ -56,4 +102,6 @@ bool Triangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hi
   hitRecord.viewDirection = r.direction();
 
   return true;
-}
+};
+
+
