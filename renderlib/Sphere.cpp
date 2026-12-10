@@ -25,7 +25,13 @@ bool Sphere::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hitR
   hitRecord.point = r.at(hitRecord.t);
   hitRecord.normal = (hitRecord.point - center) / radius;
   hitRecord.viewDirection = r.direction();
+  hitRecord.shape = this;
 
   return true;
+}
+
+AABB Sphere::boundingBox() const {
+  Vec3 rvec(radius, radius, radius);
+  return AABB(center - rvec, center + rvec);
 }
 

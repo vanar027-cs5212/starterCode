@@ -7,6 +7,7 @@
 #include "PointLight.h"
 #include "Shader.h"
 #include "Ray.h"
+#include "AABB.h"
 
 class Scene;
 class Shape;
@@ -30,6 +31,7 @@ class Shape {
     // Returns true if r hits this shape for some t in [t_min, t_max].
     // On a hit, fills in hitRecord record with the closest such intersection.
     virtual bool hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const = 0;
+    virtual AABB boundingBox() const = 0;
 
     void setShader(std::shared_ptr<Shader> shader) {
       this->shader = shader;

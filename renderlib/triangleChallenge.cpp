@@ -36,12 +36,11 @@ int main(int argc, char *argv[]) {
   std::vector<float> allFloats;
   readFloatsFromFile("trilist.dat", allFloats);
 
-  std::cout << std::endl;
-  std::cout << "Number of floats: " << allFloats.size() << std::endl;
+  printf("Number of floats: %zu\n", allFloats.size());
   int numVertices = allFloats.size() / 3;
-  std::cout << "Interpreted as Vertices: " << numVertices << std::endl;
+  printf("Interpreted as Vertices: %d\n", numVertices);
   int numTriangles = numVertices / 3;
-  std::cout << "Interpreted as Triangles: " << numTriangles << std::endl;
+  printf("Interpreted as Triangles: %d\n", numTriangles);
 
   Scene *solidScene = new Scene();
   Scene *normalScene = new Scene();

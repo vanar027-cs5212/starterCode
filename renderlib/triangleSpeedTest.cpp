@@ -78,17 +78,6 @@ int main(int argc, char *argv[]) {
   fb.clearToColor(Color(0.1, 0.1, 0.1));
   PerspectiveCamera *cam = new PerspectiveCamera(Vec3(0, 0, 3), Vec3(1, 0, 0), Vec3(0, 1, 0), Vec3(0, 0, 1), fb.getWidth(), fb.getHeight(), 1.0f, 1.0f);
 
-  /**
-   * start timer
-   * render cramer scene
-   * output to png, print path
-   * end timer, print timer
-   * start timer
-   * render moller scene
-   * output to png, print path
-   * end timer, print timer
-   * compare times
-   */
   std::chrono::high_resolution_clock::time_point start, end;
   std::chrono::duration<double> elapsed;
 
@@ -98,20 +87,21 @@ int main(int argc, char *argv[]) {
   mollerScene->render(fb, cam, 1);
   end = std::chrono::high_resolution_clock::now();
 
+
   fb.exportAsPNG(fpath("mollerTriangleChallenge.png"));
-  std::cout << "Framebuffer with triangle challenge scene exported to " << fpath("mollerTriangleChallenge.png") << endl;
+  printf("Framebuffer with triangle challenge scene exported to %s\n", fpath("mollerTriangleChallenge.png").c_str());
   elapsed = end - start;
-  std::cout << "Moller scene render time: " << elapsed.count() << "seconds" << endl;
+  printf("Moller scene render time: %.6f seconds\n", elapsed.count());
 
 
-  std::cout << "rendering cramerScene" << endl;
+  printf("rendering cramerScene\n");
 
   start = std::chrono::high_resolution_clock::now();
   cramerScene->render(fb, cam, 1);
   end = std::chrono::high_resolution_clock::now();
 
   fb.exportAsPNG(fpath("cramerTriangleChallenge.png"));
-  std::cout << "Framebuffer with triangle challenge scene exported to " << fpath("cramerTriangleChallenge.png") << endl;
+  printf("Framebuffer with triangle challenge scene exported to %s\n", fpath("cramerTriangleChallenge.png").c_str());
   elapsed = end - start;
-  std::cout << "Cramer scene render time: " << elapsed.count() << " seconds" << endl;
+  printf("Cramer scene render time: %.6f seconds\n", elapsed.count());
 }

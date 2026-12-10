@@ -2,6 +2,7 @@
 #include "Scene.h"
 #include "NormalShader.h"
 #include "Shader.h"
+#include "BVHNode.h"
 
 // Initialize fallbackShader in Scene.cpp to avoid circular header dependency with NormalShader.h
 Scene::Scene() : bgColor(0, 0, 0, 1), fallbackShader(std::make_shared<NormalShader>()) {}
@@ -9,6 +10,7 @@ Scene::Scene(const Color &bgColor) : bgColor(bgColor), fallbackShader(std::make_
 
 Scene *Scene::addShape(std::shared_ptr<Shape> shape) {
   shapes.push_back(shape);
+  bvhRoot = nullptr;
   return this;
 }
 
@@ -28,13 +30,18 @@ Scene *Scene::setFallbackShader(std::shared_ptr<Shader> shader) {
 }
 
 
-Scene *Scene::setSkyGradient(const Color &bottomColor, const Color &topColor) {
-  useSkyGradient = true;
-  skyBottomColor = bottomColor;
-  skyTopColor = topColor;
+Scene *Scene::setBgGradient(const Color &bottomColor, const Color &topColor) {
+  bgUseGradient = true;
+  bgBottom = bottomColor;
+  bgTop = topColor;
   return this;
 }
 
+
+Scene *Scene::setUseBVH(bool enable) {
+  bvhRoot = !enable || shapes.empty() ? nullptr : std::make_shared<BVHNode>(shapes);
+  return this;
+}
 
 std::vector<std::shared_ptr<Shape>> Scene::getShapeList() const { return shapes; }
 
@@ -44,8 +51,21 @@ int Scene::getAntialiasSampleCount() const { return antialias_sample_count; }
 
 std::shared_ptr<Shader> Scene::getFallbackShader() const { return fallbackShader; }
 
+bool Scene::getUseBVH() const { return !(bvhRoot == nullptr); }
+
+std::shared_ptr<Shape> Scene::getBvhRoot() const { return bvhRoot; }
+
 
 bool Scene::hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const {
+  if (bvhRoot != nullptr) {
+    if (bvhRoot->hit(r, t_min, t_max, hitRecord)) {
+      hitRecord.lights = &lights;
+      hitRecord.scene = this;
+      return true;
+    }
+    return false;
+  }
+
   // printf("n shapes: %zu, n lights: %zu\n", shapes.size(), lights.size());
   HitRecord closestHit;
   closestHit.t = t_max;
@@ -79,10 +99,10 @@ Color Scene::computeRayColor(const Ray &r, int depth) const {
 
   HitRecord sceneHit;
   if (!hit(r, t_min, t_max, sceneHit)) {// If no hit, return background color
-    if (useSkyGradient) {
+    if (bgUseGradient) {
       Vec3 unitDirection = r.direction().normalized();
       double t = 0.5 * (unitDirection.y() + 1.0);
-      return (1.0 - t) * skyBottomColor + t * skyTopColor;
+      return (1.0 - t) * bgBottom + t * bgTop;
     }
     return bgColor;
   }

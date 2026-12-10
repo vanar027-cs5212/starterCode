@@ -4,6 +4,8 @@ find_package(OpenMP)
 
 # Set up renderlib
 add_library(renderlib
+AABB.h
+BVHNode.h BVHNode.cpp
 Camera.h Camera.cpp
 Color.h
 Framebuffer.h Framebuffer.cpp
@@ -49,3 +51,6 @@ add_custom_command(
 
 add_executable(triangleSpeedTest triangleSpeedTest.cpp)
 target_link_libraries(triangleSpeedTest renderlib)
+
+add_executable(triangleBVHSpeedTest triangleBVHSpeedTest.cpp)
+target_link_libraries(triangleBVHSpeedTest renderlib)

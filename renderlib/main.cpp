@@ -331,7 +331,7 @@ void drawBronzeScene(Framebuffer &fb) {
 
   auto *scene = new Scene(Color(0.55f, 0.75f, 0.95f));
   scene
-    ->setSkyGradient(Color(0.95f, 0.92f, 0.88f), Color(0.35f, 0.62f, 0.95f))
+    ->setBgGradient(Color(0.95f, 0.92f, 0.88f), Color(0.35f, 0.62f, 0.95f))
     ->setAntialiasSampleCount(8)
     ->addLight(PointLight(Point3(6.0, 10.0, 4.0), Color(0.9f, 0.9f, 0.85f)))
     ->addLight(PointLight(Point3(-6.0, 6.0, 2.0), Color(0.35f, 0.4f, 0.5f)))

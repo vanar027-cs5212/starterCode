@@ -1,4 +1,5 @@
 #include "Triangle.h"
+#include <algorithm>
 #include <cmath>
 
 
@@ -41,9 +42,22 @@ bool Triangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hi
   hitRecord.point = r.at(t);
   hitRecord.normal = unit_vector(alpha * na + beta * nb + gamma * nc);
   hitRecord.viewDirection = r.direction();
+  hitRecord.shape = this;
 
   return true;
 };
+
+AABB Triangle::boundingBox() const {
+  Point3 minPt(
+    std::min({ a.x(), b.x(), c.x() }),
+    std::min({ a.y(), b.y(), c.y() }),
+    std::min({ a.z(), b.z(), c.z() }));
+  Point3 maxPt(
+    std::max({ a.x(), b.x(), c.x() }),
+    std::max({ a.y(), b.y(), c.y() }),
+    std::max({ a.z(), b.z(), c.z() }));
+  return AABB(minPt, maxPt);
+}
 
 bool CramerTriangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hitRecord) const {
   /** keeping this for posterity  */
@@ -100,6 +114,7 @@ bool CramerTriangle::hit(const Ray &r, double ray_tmin, double ray_tmax, HitReco
   hitRecord.normal = unit_vector(alpha * na + beta * nb + gamma * nc);
   hitRecord.t = t;
   hitRecord.viewDirection = r.direction();
+  hitRecord.shape = this;
 
   return true;
 };
