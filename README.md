@@ -1,4 +1,7 @@
 # Student-Added
+## JSON Loader
+* To generate an image from a json file, use `./buildVCPkg/renderlib/loadJson`. Run it with no arguments to see available options.
+
 ## Bronze
 * Testing ray-triangle
   * `./buildVCPkg/renderlib/triangleSpeedTest`

@@ -1,6 +1,7 @@
 include_directories(${CMAKE_SOURCE_DIR}/src)
 
 find_package(OpenMP)
+find_package(nlohmann_json CONFIG REQUIRED)
 
 # Set up renderlib
 add_library(renderlib
@@ -54,3 +55,10 @@ target_link_libraries(triangleSpeedTest renderlib)
 
 add_executable(triangleBVHSpeedTest triangleBVHSpeedTest.cpp)
 target_link_libraries(triangleBVHSpeedTest renderlib)
+
+add_executable(loadJson
+loadJson.cpp
+ISceneLoader.h SceneLoader.h
+SceneParser_JSON.h SceneParser_JSON.cpp
+)
+target_link_libraries(loadJson PRIVATE renderlib nlohmann_json::nlohmann_json)

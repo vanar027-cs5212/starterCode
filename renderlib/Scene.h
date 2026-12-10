@@ -8,19 +8,26 @@
 #include "Camera.h"
 
 
+class SceneLoader;
+
 class Scene {
+    friend class SceneLoader;
+
   public:
     Scene();
     Scene(const Color &bgColor);
 
     Scene *addShape(std::shared_ptr<Shape> shape);
+    Scene *addCamera(std::shared_ptr<Camera> camera);
     Scene *addLight(const PointLight &light);
-    Scene *setAntialiasSampleCount(int count);
     Scene *setFallbackShader(std::shared_ptr<Shader> shader);
+    Scene *setBgColor(const Color &bgColor);
     Scene *setBgGradient(const Color &bottomColor, const Color &topColor);
+    Scene *setAntialiasSampleCount(int count);
     Scene *setUseBVH(bool enable);
 
     std::vector<std::shared_ptr<Shape>> getShapeList() const;
+    std::vector<std::shared_ptr<Camera>> getCameraList() const;
     std::vector<PointLight> getLightList() const;
     int getAntialiasSampleCount() const;
     std::shared_ptr<Shader> getFallbackShader() const;
@@ -40,6 +47,7 @@ class Scene {
     int antialias_sample_count = 4;
 
     std::vector<std::shared_ptr<Shape>> shapes;
+    std::vector<std::shared_ptr<Camera>> cameras;
     std::vector<PointLight> lights;
     std::shared_ptr<Shader> fallbackShader;
     std::shared_ptr<Shape> bvhRoot = nullptr;

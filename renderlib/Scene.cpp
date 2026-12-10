@@ -19,6 +19,16 @@ Scene *Scene::addLight(const PointLight &light) {
   return this;
 }
 
+Scene *Scene::addCamera(std::shared_ptr<Camera> camera) {
+  cameras.push_back(camera);
+  return this;
+}
+
+Scene *Scene::setBgColor(const Color &color) {
+  bgColor = color;
+  return this;
+}
+
 Scene *Scene::setAntialiasSampleCount(int count) {
   antialias_sample_count = count;
   return this;
@@ -44,6 +54,8 @@ Scene *Scene::setUseBVH(bool enable) {
 }
 
 std::vector<std::shared_ptr<Shape>> Scene::getShapeList() const { return shapes; }
+
+std::vector<std::shared_ptr<Camera>> Scene::getCameraList() const { return cameras; }
 
 std::vector<PointLight> Scene::getLightList() const { return lights; }
 
