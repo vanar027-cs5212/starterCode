@@ -25,6 +25,50 @@ void Camera::adjustPos(int direction, const Vec3 &axis, float amount) {
   pos += direction * axis * amount;
 }
 
+Camera *Camera::setU(const Vec3 &newU) {
+  U = newU;
+  return this;
+}
+
+Camera *Camera::setV(const Vec3 &newV) {
+  V = newV;
+  return this;
+}
+
+Camera *Camera::setW(const Vec3 &newW) {
+  W = newW;
+  return this;
+}
+
+Camera *Camera::setOrigin(const Point3 &newOrigin) {
+  pos = newOrigin;
+  return this;
+}
+
+Camera *Camera::setPixelWidth(int newPixelWidth) {
+  pixel_width = newPixelWidth;
+  calcImplicits();
+  return this;
+}
+
+Camera *Camera::setPixelHeight(int newPixelHeight) {
+  pixel_height = newPixelHeight;
+  calcImplicits();
+  return this;
+}
+
+Camera *Camera::setViewportWidth(float newViewportWidth) {
+  viewport_width = newViewportWidth;
+  calcImplicits();
+  return this;
+}
+
+Camera *Camera::setViewportHeight(float newViewportHeight) {
+  viewport_height = newViewportHeight;
+  calcImplicits(false);
+  return this;
+}
+
 
 PerspectiveCamera::PerspectiveCamera(const Point3 &origin, const Vec3 &U, const Vec3 &V, const Vec3 &W, int pixel_width, int pixel_height, float viewport_width, float focal_length) : Camera(origin, U, V, W, pixel_width, pixel_height, viewport_width), focal_length(focal_length) {}
 PerspectiveCamera::PerspectiveCamera(const Point3 &origin, const Vec3 &U, const Vec3 &V, const Vec3 &W, int pixel_width, int pixel_height, float viewport_width) : Camera(origin, U, V, W, pixel_width, pixel_height, viewport_width), focal_length(DEFAULT_FOCAL_LENGTH) {}// Default focal_length to 1.0f
@@ -46,6 +90,12 @@ Ray PerspectiveCamera::generateRay(float x, float y) const {
   return Ray(pos, rayDir);
 }
 
+glm::mat4 PerspectiveCamera::getProjectionMatrix(float nearPlane, float farPlane) const {
+  float fov = 2.0f * std::atan((viewport_height * 0.5f) / focal_length);
+  float aspect = static_cast<float>(pixel_width) / static_cast<float>(pixel_height);
+  return glm::perspective(fov, aspect, nearPlane, farPlane);
+}
+
 OrthographicCamera::OrthographicCamera(const Point3 &origin, const Vec3 &U, const Vec3 &V, const Vec3 &W, int pixel_width, int pixel_height, float viewport_width) : Camera(origin, U, V, W, pixel_width, pixel_height, viewport_width) {}
 OrthographicCamera::OrthographicCamera(const Point3 &origin, const Vec3 &U, const Vec3 &V, const Vec3 &W, int pixel_width, int pixel_height) : Camera(origin, U, V, W, pixel_width, pixel_height) {}// Default viewport_width to 1.0f
 OrthographicCamera::OrthographicCamera(const Point3 &origin, const Vec3 &U, const Vec3 &V, const Vec3 &W) : Camera(origin, U, V, W) {}// Default pixel dimensions to 1000x100
@@ -62,4 +112,8 @@ Ray OrthographicCamera::generateRay(float x, float y) const {
   // std::cout << "Ray origin: " << rayOrigin.toString() << std::endl;
 
   return Ray(rayOrigin, -W);
+}
+
+glm::mat4 OrthographicCamera::getProjectionMatrix(float nearPlane, float farPlane) const {
+  return glm::ortho(left, right, bottom, top, nearPlane, farPlane);
 }

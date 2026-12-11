@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <vector>
+#include <bitset>
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -87,21 +88,21 @@ int main(void) {
   // by the window frame.
   //
   // The ortho parameters, in order: left, right, bottom, top, zNear, zFar
-  float halfWidth = 15.0 / 2.0;
-  float halfHeight = halfWidth / aspectRatio;
-  float left = -halfWidth;
-  float right = halfWidth;
-  float bottom = -halfHeight;
-  float top = halfHeight;
-  float near = -5.0f;
-  float far = 5.0f;
-  glm::mat4 orthoMatrix =
-    glm::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight, near, far);
-
-  float fov = glm::radians(45.0f);
+  // float halfWidth = 15.0 / 2.0;
+  // float halfHeight = halfWidth / aspectRatio;
+  // float left = -halfWidth;
+  // float right = halfWidth;
+  // float bottom = -halfHeight;
+  // float top = halfHeight;
+  // float near = -5.0f;
+  // float far = 5.0f;
+  // glm::mat4 orthoMatrix =
+  //   glm::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight, near, far);
+  // float fov = glm::radians(45.0f);
+  // glm::mat4 perspMatrix = glm::perspective(fov, aspectRatio, zNear, zFar);
+  // Clipping distances sent to Camera getProjection
   float zNear = 0.1f;
   float zFar = 100.0f;
-  glm::mat4 perspMatrix = glm::perspective(fov, aspectRatio, zNear, zFar);
 
   // Toggle flag: start in perspective (or false for ortho)
   bool usePerspective = true,
@@ -193,15 +194,17 @@ int main(void) {
   modelMatrixID = shader.createUniform("modelMatrix");
 
   // Camera attributes
-  // glm::vec3 m_pos(0, 0, 0.0f);
-  glm::vec3 m_viewDir(0, 0, -1);
-  // glm::vec3 m_U(1, 0, 0), m_V(0, 1, 0), m_W(0, 0, 1);
+  Vec3 m_ogPos(0, 0, 10.0f), m_viewDir(0, 0, -1);
+  Vec3 m_U(1, 0, 0), m_V(0, 1, 0), m_W(0, 0, 1);
 
-  Camera *camera = new PerspectiveCamera(Vec3(0, 0, 0.0f), Vec3(1, 0, 0), Vec3(0, 1, 0), Vec3(0, 0, 1), winWidth, winHeight);
-
+  Camera *perspCam = new PerspectiveCamera(m_ogPos, m_U, m_V, m_W, winWidth, winHeight, 1.0f, 1.0f),
+         *orthoCam = new OrthographicCamera(m_ogPos, m_U, m_V, m_W, winWidth, winHeight, 15.0f),
+         *camera = perspCam;
 
   double timeDiff = 0.0,
          startFrameTime = 0.0, endFrameTime = 0.0;
+
+  std::bitset<GLFW_KEY_LAST + 1> prevKeys, currKeys, justPressed, justReleased;
 
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window)) {
@@ -213,10 +216,7 @@ int main(void) {
     // background color)
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    glm::mat4 activeProjMatrix = orthoMatrix;
-    if (usePerspective) {
-      activeProjMatrix = perspMatrix * orthoMatrix;
-    }
+
     // create the view matrix from our camera data
     glm::mat4 viewMatrix = camera->getViewMatrix();
 
@@ -227,6 +227,7 @@ int main(void) {
     /* Render your objects here */
     shader.activate();
 
+    glm::mat4 activeProjMatrix = usePerspective ? perspCam->getProjectionMatrix(zNear, zFar) : orthoCam->getProjectionMatrix(zNear, zFar);
 
     // copy from the host to the device the view matrix and the projection matrix
     glUniformMatrix4fv(projMatrixID, 1, GL_FALSE, glm::value_ptr(activeProjMatrix));
@@ -243,55 +244,129 @@ int main(void) {
 
     /* Poll for and process events */
     glfwPollEvents();
+    // Track what's currently pressed
+    for (int key = 0; key <= GLFW_KEY_LAST; ++key) currKeys[key] = (glfwGetKey(window, key) == GLFW_PRESS);
+
+    justPressed = currKeys & ~prevKeys;
+    justReleased = ~currKeys & prevKeys;
+
 
     float moveRatePerFrame = 0.05;
 
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-      // move up
-      camera->adjustPos(-1, camera->getV(), moveRatePerFrame);
-      ppos("w pressed", camera);
-    } else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-      // move down
-      camera->adjustPos(1, camera->getV(), moveRatePerFrame);
-      ppos("s pressed", camera);
-    } else if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-      // move left
-      camera->adjustPos(1, camera->getU(), moveRatePerFrame);
-      ppos("a pressed", camera);
-    } else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-      // move right
+    auto shift = (currKeys[GLFW_KEY_LEFT_SHIFT] || currKeys[GLFW_KEY_RIGHT_SHIFT]);
+
+    /** MOVEMENT
+     * the axes are NOT mutually exclusive to allow for diagonal movement
+     * though they are mutually exclusive within each individual axis
+     */
+    auto W = currKeys[GLFW_KEY_W],
+         A = currKeys[GLFW_KEY_A],
+         S = currKeys[GLFW_KEY_S],
+         D = currKeys[GLFW_KEY_D],
+         Q = currKeys[GLFW_KEY_Q],
+         E = currKeys[GLFW_KEY_E],
+         LEFT = currKeys[GLFW_KEY_LEFT],
+         RIGHT = currKeys[GLFW_KEY_RIGHT],
+         UP = currKeys[GLFW_KEY_UP],
+         DOWN = currKeys[GLFW_KEY_DOWN];
+
+    auto moveLeft = (!shift && (A || LEFT) || shift && (D || RIGHT)),// move camera left (move scene right)
+      moveRight = (!shift && (D || RIGHT) || shift && (A || LEFT)),// move camera right (move scene left)
+      moveUp = (!shift && (W || UP) || shift && (S || DOWN)),// move camera up (move scene down)
+      moveDown = (!shift && (S || DOWN) || shift && (W || UP)),// move camera down (move scene up)
+      moveForward = (!shift && Q) || (shift && E),// move camera forward (move scene toward viewer)
+      moveBackward = (!shift && E) || (shift && Q);// move camera backward (move scene away from viewer)
+
+    // TODO: rotate along each axis w ctrl-wasd to spin camera around camPsos and
+    // ctrl-shift-wasd to spin camera around scene center (how?)
+
+    // X axis
+    if (moveLeft) {
       camera->adjustPos(-1, camera->getU(), moveRatePerFrame);
-      ppos("d pressed", camera);
-    } else if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) {
-      // move forward
-      camera->adjustPos(1, camera->getW(), moveRatePerFrame);
-      ppos("e pressed", camera);
-    } else if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) {
-      // move backward
-      camera->adjustPos(-1, camera->getW(), moveRatePerFrame);
-      ppos("q pressed", camera);
-    }
-    // swap perspective mode
-    if (glfwGetKey(window, GLFW_KEY_P) == GLFW_PRESS) {
-      usePerspective = true;
-      auto m_pos = camera->getOrigin().to_glm();
-      printf("Perspective mode enabled. m_pos: %f, %f, %f\n", m_pos.x, m_pos.y, m_pos.z);
-    } else if (glfwGetKey(window, GLFW_KEY_O) == GLFW_PRESS) {
-      usePerspective = false;
-      auto m_pos = camera->getOrigin().to_glm();
-      printf("Orthographic mode enabled. m_pos: %f, %f, %f\n", m_pos.x, m_pos.y, m_pos.z);
-    }
-    if (glfwGetKey(window, GLFW_KEY_R) == GLFW_PRESS) {
-      rotating = !rotating;
-      printf("toggled rotation: %s", rotating ? "true" : "false");
+      ppos("mov cam left", camera);
+    } else if (moveRight) {
+      camera->adjustPos(1, camera->getU(), moveRatePerFrame);
+      ppos("mov cam right", camera);
     }
 
-    if (glfwGetKey(window, GLFW_KEY_T) == GLFW_PRESS) {
-      std::cout << "fps: " << 1.0 / timeDiff << std::endl;
+    // Y axis
+    if (moveUp) {
+      camera->adjustPos(1, camera->getV(), moveRatePerFrame);
+      ppos("mov cam up", camera);
+    } else if (moveDown) {
+      // move down
+      camera->adjustPos(-1, camera->getV(), moveRatePerFrame);
+      ppos("mov cam down", camera);
     }
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+
+    // Z axis
+    if (moveForward) {
+      camera->adjustPos(1, camera->getW(), moveRatePerFrame);
+      ppos("mov cam forward", camera);
+    } else if (moveBackward) {
+      camera->adjustPos(-1, camera->getW(), moveRatePerFrame);
+      ppos("mov cam backward", camera);
+    }
+
+    /** CONTROL KEYS */
+    // Reset camera to default position
+    if (justPressed[GLFW_KEY_C]) {
+      camera
+        ->setOrigin(m_ogPos)
+        ->setU(m_U)
+        ->setV(m_V)
+        ->setW(m_W);
+      ppos("reset camera", camera);
+    }
+
+    // swap perspective mode
+    if (justPressed[GLFW_KEY_P]) {
+      usePerspective = true;
+      ppos("Perspective mode enabled.", camera);
+    } else if (justPressed[GLFW_KEY_O]) {
+      usePerspective = false;
+      ppos("Orthographic mode enabled.", camera);
+    }
+
+    if (justPressed[GLFW_KEY_R]) {
+      rotating = !rotating;
+      printf("toggled rotation: %s\n", rotating ? "true" : "false");
+    }
+
+    if (currKeys[GLFW_KEY_T]) {
+      printf("fps: %f\n", 1.0 / timeDiff);
+    }
+
+    if (justPressed[GLFW_KEY_SLASH]) {
+      printf("Camera pos: %s\n", camera->getOrigin().toString().c_str());
+      printf("Camera U: %s\n", camera->getU().toString().c_str());
+      printf("Camera V: %s\n", camera->getV().toString().c_str());
+      printf("Camera W: %s\n", camera->getW().toString().c_str());
+      printf("fps: %f\n", 1.0 / timeDiff);
+      printf("timeDiff: %f\n", timeDiff);
+      printf("frameTime: %f\n", startFrameTime);
+      printf(R"(Controls:
+        W/A/S/D: move camera up/left/down/right
+        Arrow keys: move camera up/left/down/right (same as W/A/S/D)
+        Q/E: move camera forward/backward
+        Shift + W/A/S/D: move scene up/down/left/right (opposite of camera movement)
+        Shift + Arrow keys: move scene up/down/left/right (opposite of camera movement)
+        Shift + Q/E: move scene toward/away from viewer (opposite of camera movement)
+        P: switch to perspective projection
+        O: switch to orthographic projection
+        R: toggle rotation of the model
+        T: print fps
+        C: reset camera to default position
+        /: print camera info & help
+        ESC: exit
+      )");
+    }
+
+    if (justPressed[GLFW_KEY_ESCAPE]) {
       glfwSetWindowShouldClose(window, 1);
     }
+
+    prevKeys = currKeys;
   }
 
   glfwTerminate();

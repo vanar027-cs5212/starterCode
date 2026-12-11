@@ -31,16 +31,17 @@ class Camera {
     float getTopBound() const { return top; };
     float getBottomBound() const { return bottom; };
 
-    Camera setOrigin(const Point3 &new_origin);
-    Camera setU(const Vec3 &new_U);
-    Camera setV(const Vec3 &new_V);
-    Camera setW(const Vec3 &new_W);
-    Camera setPixelWidth(int new_pixel_width);
-    Camera setPixelHeight(int new_pixel_height);
-    Camera setViewportWidth(float new_viewport_width);
-    Camera setViewportHeight(float new_viewport_height);
+    Camera *setOrigin(const Point3 &new_origin);
+    Camera *setU(const Vec3 &new_U);
+    Camera *setV(const Vec3 &new_V);
+    Camera *setW(const Vec3 &new_W);
+    Camera *setPixelWidth(int new_pixel_width);
+    Camera *setPixelHeight(int new_pixel_height);
+    Camera *setViewportWidth(float new_viewport_width);
+    Camera *setViewportHeight(float new_viewport_height);
 
     // OpenGL support
+    virtual glm::mat4 getProjectionMatrix(float nearPlane = 0.1f, float farPlane = 100.0f) const = 0;
     glm::mat4 getViewMatrix() const;
     void adjustPos(int direction, const Vec3 &axis, float amount);
 
@@ -52,8 +53,11 @@ class Camera {
     float left, right, top, bottom;
 
   private:
-    void calcImplicits() {
-      viewport_height = viewport_width * pixel_height / pixel_width;
+    void calcImplicits(bool calcHeight = true) {
+      if (calcHeight)
+        viewport_height = viewport_width * pixel_height / pixel_width;
+      else
+        viewport_width = viewport_height * pixel_width / pixel_height;
       left = -viewport_width / 2.0f;
       right = viewport_width / 2.0f;
       top = viewport_height / 2.0f;
@@ -81,6 +85,9 @@ class PerspectiveCamera : public Camera {
 
     void visualizeRays(const Framebuffer &fb);
 
+    glm::mat4 getProjectionMatrix(float nearPlane = 0.1f, float farPlane = 100.0f) const override;
+
+
   protected:
     float focal_length;
 };
@@ -97,9 +104,8 @@ class OrthographicCamera : public Camera {
     // ~OrthographicCamera();
 
     Ray generateRay(float x, float y) const override;
+    glm::mat4 getProjectionMatrix(float nearPlane = 0.1f, float farPlane = 100.0f) const override;
 };
 
-// Camera *cameraPtr = new PerspectiveCamera();
-// cameraPtr->generateRay(...);
 
 #endif// CAMERA_H
