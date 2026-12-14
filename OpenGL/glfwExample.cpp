@@ -27,13 +27,45 @@ int CheckGLErrors(const char *s) {
 
 struct vertexData {
     glm::vec3 pos;
-    glm::vec3 color;
+    glm::vec3 normal;
+};
+
+struct ShaderProgram {
+    sivelab::GLSLObject glsl;
+    GLint projMatrixID = -1,
+          viewMatrixID = -1,
+          modelMatrixID = -1,
+          normalMatrixID = -1,
+          lightPosWorldID = -1,
+          camPosWorldID = -1,
+          diffuseComponentID = -1,
+          specularComponentID = -1,
+          phongExpID = -1;
+
+    static ShaderProgram loadShaderProgram(const std::string &vertPath, const std::string &fragPath) {
+      ShaderProgram sp;
+      sp.glsl.addShader(vertPath, sivelab::GLSLObject::VERTEX_SHADER);
+      sp.glsl.addShader(fragPath, sivelab::GLSLObject::FRAGMENT_SHADER);
+      sp.glsl.createProgram();
+
+      sp.projMatrixID = sp.glsl.createUniform("projMatrix");
+      sp.viewMatrixID = sp.glsl.createUniform("viewMatrix");
+      sp.modelMatrixID = sp.glsl.createUniform("modelMatrix");
+      sp.normalMatrixID = sp.glsl.createUniform("normalMatrix");
+      sp.lightPosWorldID = sp.glsl.createUniform("lightPosWorld");
+      sp.camPosWorldID = sp.glsl.createUniform("camPosWorld");
+      sp.diffuseComponentID = sp.glsl.createUniform("diffuseComponent");
+      sp.specularComponentID = sp.glsl.createUniform("specularComponent");
+      sp.phongExpID = sp.glsl.createUniform("phongExp");
+      return sp;
+    };
 };
 
 void ppos(const char *msg, Camera *camera) {
   auto pos = camera->getOrigin();
   printf("%s, pos: %f, %f, %f\n", msg, pos.x(), pos.y(), pos.z());
 }
+
 
 int main(void) {
   /* Initialize the library */
@@ -120,33 +152,18 @@ int main(void) {
 
   // this is the actual triangle data that will be copied to
   // the GPU memory
-  std::vector<vertexData> noProjectData{ // data that doesn't need projection to appear trianglish (for passthrough)
-    {
-      glm::vec3(-0.5f, -0.5f, 0.0f),// V0
-      glm::vec3(0.1529f, 0.9608f, 0.5569f)// V0 color (#27F58E)
-    },
-    {
-      glm::vec3(0.5f, -0.5f, 0.0f),// V1
-      glm::vec3(0.5569f, 0.1529f, 0.9608f)// V1 color (#8E27F5)
-    },
-    {
-      glm::vec3(0.0f, 0.5f, 0.0f),// V2
-      glm::vec3(0.9608f, 0.5569f, 0.1529f)// V2 color (#F58E27)
-    }
-  };
-
   std::vector<vertexData> modelData{
     {
-      glm::vec3(-3.0f, -3.0f, 0.0f),// V0
-      glm::vec3(0.717647f, 0.368627f, 1.f)// V0 color (#B75EFF)
+      glm::vec3(-1.4f, -1.4f, 0.0f),// V0
+      glm::normalize(glm::vec3(-1.0f, -1.0f, 1.0f))// V0 normal
     },
     {
-      glm::vec3(3.0f, -3.0f, 0.0f),// V1
-      glm::vec3(1.0f, 0.717647f, 0.368627f)// V1 color (#FFB75E)
+      glm::vec3(1.4f, -1.4f, 0.0f),// V1
+      glm::normalize(glm::vec3(1.0f, -1.0f, 1.0f))// V1 normal
     },
     {
-      glm::vec3(0.0f, 3.0f, 0.0f),// V2
-      glm::vec3(0.368627f, 0.717647f, 1.0f)// V2 color (#5EB7FF)
+      glm::vec3(0.0f, 1.4f, 0.0f),// V2
+      glm::normalize(glm::vec3(0.0f, 1.0f, 1.0f))// V2 normal
     }
   };
 
@@ -172,26 +189,24 @@ int main(void) {
   // attr 0: Position of the vertex
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(GLfloat), 0);
-  // attr 1: Color of the vertex
+  // attr 1: Normal of the vertex
   glEnableVertexAttribArray(1);
   glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(GLfloat), (const GLvoid *)12);
   // bind
   glBindVertexArray(0);
 
   /* CREATE SHADERS*/
-  // Create a shader using my GLSLObject class
-  sivelab::GLSLObject shader;
-  shader.addShader("shaders/vertexShader_withMatrixTransformation.glsl",
-    sivelab::GLSLObject::VERTEX_SHADER);
-  shader.addShader("shaders/fragmentShader_barycentricInterpolation.glsl",
-    sivelab::GLSLObject::FRAGMENT_SHADER);
-  shader.createProgram();
 
-  // Uniform transformation matrices
-  GLuint projMatrixID, viewMatrixID, modelMatrixID;
-  projMatrixID = shader.createUniform("projMatrix");
-  viewMatrixID = shader.createUniform("viewMatrix");
-  modelMatrixID = shader.createUniform("modelMatrix");
+  ShaderProgram shaders[3] = {
+    ShaderProgram::loadShaderProgram("shaders/vertexShader_prepForPerFragment.glsl", "shaders/fragmentShader_lambertian.glsl"),
+    ShaderProgram::loadShaderProgram("shaders/vertexShader_prepForPerFragment.glsl", "shaders/fragmentShader_blinnPhong.glsl"),
+    ShaderProgram::loadShaderProgram("shaders/vertexShader_prepForPerFragment.glsl", "shaders/fragmentShader_normal.glsl")
+  };
+
+  // Lighting and material parameters
+  glm::vec4 lightPosWorld(0.0f, 0.0f, 5.0f, 1.0f);
+  glm::vec3 diffuseColor(.8f, 0.3f, 0.7f), specularColor(1.0f, 0.8f, 0.9f);
+  float phongExp = 32.0f;
 
   // Camera attributes
   Vec3 m_ogPos(0, 0, 10.0f), m_viewDir(0, 0, -1);
@@ -205,6 +220,7 @@ int main(void) {
          startFrameTime = 0.0, endFrameTime = 0.0;
 
   std::bitset<GLFW_KEY_LAST + 1> prevKeys, currKeys, justPressed, justReleased;
+
 
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window)) {
@@ -220,29 +236,49 @@ int main(void) {
     // create the view matrix from our camera data
     glm::mat4 viewMatrix = camera->getViewMatrix();
 
-    glm::mat4 modelMatrix = glm::mat4(1.0f);
-    if (rotating) {
-      modelMatrix = glm::rotate(modelMatrix, (float)glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.0f));
-    }
-    /* Render your objects here */
-    shader.activate();
-
+    Point3 camOrigin = camera->getOrigin();
+    glm::vec4 camPosWorld(camOrigin.x(), camOrigin.y(), camOrigin.z(), 1.0f);
     glm::mat4 activeProjMatrix = usePerspective ? perspCam->getProjectionMatrix(zNear, zFar) : orthoCam->getProjectionMatrix(zNear, zFar);
+    float xOffsets[3] = { -3.2f, 0.0f, 3.2f };
 
-    // copy from the host to the device the view matrix and the projection matrix
-    glUniformMatrix4fv(projMatrixID, 1, GL_FALSE, glm::value_ptr(activeProjMatrix));
-    glUniformMatrix4fv(viewMatrixID, 1, GL_FALSE, glm::value_ptr(viewMatrix));
-    glUniformMatrix4fv(modelMatrixID, 1, GL_FALSE, glm::value_ptr(modelMatrix));
-
+    /* Render your objects here */
     glBindVertexArray(m_VAO);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    for (int i = 0; i < 3; ++i) {
+      glm::mat4 modelMatrix = glm::translate(glm::mat4(1.0f), glm::vec3(xOffsets[i], 0.0f, 0.0f));
+      if (rotating) {
+        modelMatrix = glm::rotate(modelMatrix, (float)glfwGetTime(), glm::vec3(0.0f, 1.0f, 0.0f));
+      }
+      glm::mat4 normalMatrix = glm::transpose(glm::inverse(modelMatrix));
+
+      ShaderProgram &activeShader = shaders[i];
+      activeShader.glsl.activate();
+
+      // Copy matrices and shading uniforms from host to device
+      glUniformMatrix4fv(activeShader.projMatrixID, 1, GL_FALSE, glm::value_ptr(activeProjMatrix));
+      glUniformMatrix4fv(activeShader.viewMatrixID, 1, GL_FALSE, glm::value_ptr(viewMatrix));
+      glUniformMatrix4fv(activeShader.modelMatrixID, 1, GL_FALSE, glm::value_ptr(modelMatrix));
+      if (activeShader.normalMatrixID != -1)
+        glUniformMatrix4fv(activeShader.normalMatrixID, 1, GL_FALSE, glm::value_ptr(normalMatrix));
+      if (activeShader.lightPosWorldID != -1)
+        glUniform4fv(activeShader.lightPosWorldID, 1, glm::value_ptr(lightPosWorld));
+      if (activeShader.camPosWorldID != -1)
+        glUniform4fv(activeShader.camPosWorldID, 1, glm::value_ptr(camPosWorld));
+      if (activeShader.diffuseComponentID != -1)
+        glUniform3fv(activeShader.diffuseComponentID, 1, glm::value_ptr(diffuseColor));
+      if (activeShader.specularComponentID != -1)
+        glUniform3fv(activeShader.specularComponentID, 1, glm::value_ptr(specularColor));
+      if (activeShader.phongExpID != -1)
+        glUniform1f(activeShader.phongExpID, phongExp);
+
+      glDrawArrays(GL_TRIANGLES, 0, 3);
+      activeShader.glsl.deactivate();
+    }
     glBindVertexArray(0);
-    shader.deactivate();
 
     // Swap the front and back buffers
     glfwSwapBuffers(window);
 
-    /* Poll for and process events */
+    // Poll for and process events
     glfwPollEvents();
     // Track what's currently pressed
     for (int key = 0; key <= GLFW_KEY_LAST; ++key) currKeys[key] = (glfwGetKey(window, key) == GLFW_PRESS);
@@ -251,9 +287,18 @@ int main(void) {
     justReleased = ~currKeys & prevKeys;
 
 
-    float moveRatePerFrame = 0.05;
+    float moveRatePerFrame = 0.05, rotateRatePerFrame = 0.01;
 
-    auto shift = (currKeys[GLFW_KEY_LEFT_SHIFT] || currKeys[GLFW_KEY_RIGHT_SHIFT]);
+    // control flags
+    bool shift = false, ctrl = false;
+    // translation flags
+    bool moveLeft = false, moveRight = false, moveUp = false, moveDown = false, moveForward = false, moveBackward = false;
+    // rotation flags
+    bool yawLeft = false, yawRight = false, pitchUp = false, pitchDown = false, rollLeft = false, rollRight = false;
+
+
+    shift = (currKeys[GLFW_KEY_LEFT_SHIFT] || currKeys[GLFW_KEY_RIGHT_SHIFT]);
+    ctrl = (currKeys[GLFW_KEY_LEFT_CONTROL] || currKeys[GLFW_KEY_RIGHT_CONTROL]);
 
     /** MOVEMENT
      * the axes are NOT mutually exclusive to allow for diagonal movement
@@ -268,18 +313,57 @@ int main(void) {
          LEFT = currKeys[GLFW_KEY_LEFT],
          RIGHT = currKeys[GLFW_KEY_RIGHT],
          UP = currKeys[GLFW_KEY_UP],
-         DOWN = currKeys[GLFW_KEY_DOWN];
+         DOWN = currKeys[GLFW_KEY_DOWN],
+         SPACE = currKeys[GLFW_KEY_SPACE];
 
-    auto moveLeft = (!shift && (A || LEFT) || shift && (D || RIGHT)),// move camera left (move scene right)
-      moveRight = (!shift && (D || RIGHT) || shift && (A || LEFT)),// move camera right (move scene left)
-      moveUp = (!shift && (W || UP) || shift && (S || DOWN)),// move camera up (move scene down)
-      moveDown = (!shift && (S || DOWN) || shift && (W || UP)),// move camera down (move scene up)
-      moveForward = (!shift && Q) || (shift && E),// move camera forward (move scene toward viewer)
-      moveBackward = (!shift && E) || (shift && Q);// move camera backward (move scene away from viewer)
 
-    // TODO: rotate along each axis w ctrl-wasd to spin camera around camPsos and
-    // ctrl-shift-wasd to spin camera around scene center (how?)
+    // set up axis movement
+    if (ctrl) {
+      // ctrl = rotation
+      if (shift) {
+        // ctrl + shift = scene rotation
+        // TODO: scene rotation; either rotate every object in the scene or rotate the camera around the center of the scene
+        // rotating camera seems more straightforward and shouldn't make a visual difference to the viewer?
+        // actually lights will affect it if they don't rotate with the camera. maybe ctrl-shift rotates the camera around the center,
+        // and i add yet another rotational control to spin the scene and preserving the camera at a constant location
+        printf("ctrl + shift = scene rotation (NOT IMPLEMENTED)\n");
+      } else {
+        // just ctrl = camera rotation
+        yawLeft = (A || LEFT);// rotate camera left
+        yawRight = (D || RIGHT);// rotate camera right
+        pitchUp = (W || UP);// rotate camera up
+        pitchDown = (S || DOWN);// rotate camera down
+        rollLeft = Q;// rotate camera left
+        rollRight = E;// rotate camera right
+      }
+    } else {
+      // std = translation
+      if (shift) {
+        // shift = scene translation
+        moveLeft = (D || RIGHT);// move scene right
+        moveRight = (A || LEFT);// move scene left
+        moveUp = (S || DOWN);// move scene down
+        moveDown = (W || UP);// move scene up
+        moveForward = E;// move scene toward viewer
+        moveBackward = Q;// move scene away from viewer
+      } else {
+        // no shift = camera translation
+        moveLeft = (A || LEFT);// move camera left
+        moveRight = (D || RIGHT);// move camera right
+        moveUp = (W || UP);// move camera up
+        moveDown = (S || DOWN);// move camera down
+        moveForward = Q;// move camera forward
+        moveBackward = E;// move camera backward
+      }
+    }
 
+    // doubletime!
+    if (SPACE) {
+      moveRatePerFrame *= 2.0f;
+      rotateRatePerFrame *= 2.0f;
+    }
+
+    // TRANSLATION
     // X axis
     if (moveLeft) {
       camera->adjustPos(-1, camera->getU(), moveRatePerFrame);
@@ -308,6 +392,31 @@ int main(void) {
       ppos("mov cam backward", camera);
     }
 
+    // ROTATION
+    if (yawLeft) {
+      camera->adjustRot(1, camera->getV(), rotateRatePerFrame);
+      ppos("yaw left", camera);
+    } else if (yawRight) {
+      camera->adjustRot(-1, camera->getV(), rotateRatePerFrame);
+      ppos("yaw right", camera);
+    }
+
+    if (pitchUp) {
+      camera->adjustRot(1, camera->getU(), rotateRatePerFrame);
+      ppos("pitch up", camera);
+    } else if (pitchDown) {
+      camera->adjustRot(-1, camera->getU(), rotateRatePerFrame);
+      ppos("pitch down", camera);
+    }
+
+    if (rollLeft) {
+      camera->adjustRot(1, camera->getW(), rotateRatePerFrame);
+      ppos("roll left", camera);
+    } else if (rollRight) {
+      camera->adjustRot(-1, camera->getW(), rotateRatePerFrame);
+      ppos("roll right", camera);
+    }
+
     /** CONTROL KEYS */
     // Reset camera to default position
     if (justPressed[GLFW_KEY_C]) {
@@ -327,6 +436,7 @@ int main(void) {
       usePerspective = false;
       ppos("Orthographic mode enabled.", camera);
     }
+
 
     if (justPressed[GLFW_KEY_R]) {
       rotating = !rotating;
@@ -352,6 +462,7 @@ int main(void) {
         Shift + W/A/S/D: move scene up/down/left/right (opposite of camera movement)
         Shift + Arrow keys: move scene up/down/left/right (opposite of camera movement)
         Shift + Q/E: move scene toward/away from viewer (opposite of camera movement)
+        Ctrl + W/A/S/D/Q/E: rotate camera in place (pitch/yaw/roll)
         P: switch to perspective projection
         O: switch to orthographic projection
         R: toggle rotation of the model

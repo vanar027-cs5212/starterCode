@@ -44,6 +44,7 @@ class Camera {
     virtual glm::mat4 getProjectionMatrix(float nearPlane = 0.1f, float farPlane = 100.0f) const = 0;
     glm::mat4 getViewMatrix() const;
     void adjustPos(int direction, const Vec3 &axis, float amount);
+    void adjustRot(int direction, const Vec3 &axis, float amount);
 
   protected:
     Vec3 pos;

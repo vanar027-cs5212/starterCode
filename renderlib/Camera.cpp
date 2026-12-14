@@ -25,6 +25,18 @@ void Camera::adjustPos(int direction, const Vec3 &axis, float amount) {
   pos += direction * axis * amount;
 }
 
+Vec3 rotateVector(const Vec3 &vec, glm::mat4 &rotationMatrix) {
+  return Vec3::from_glm(glm::normalize(glm::vec3(rotationMatrix * glm::vec4(vec.to_glm(), 0.0f))));
+}
+
+void Camera::adjustRot(int direction, const Vec3 &axis, float amount) {
+  glm::mat4 rotationMatrix = glm::rotate(glm::mat4(1.0f), direction * amount, axis.to_glm());
+
+  U = rotateVector(U, rotationMatrix);
+  V = rotateVector(V, rotationMatrix);
+  W = rotateVector(W, rotationMatrix);
+}
+
 Camera *Camera::setU(const Vec3 &newU) {
   U = newU;
   return this;
