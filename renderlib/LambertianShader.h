@@ -1,7 +1,7 @@
 #ifndef LAMBERTIANSHADER_H
 #define LAMBERTIANSHADER_H
 #include "Shader.h"
-#include "Shape.h"
+#include "Scene.h"
 
 class LambertianShader : public Shader {
   public:

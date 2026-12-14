@@ -18,6 +18,7 @@ Shader.h
 SolidShader.h
 LambertianShader.h
 BlinnPhongShader.h
+Mesh.h Mesh.cpp
 MirrorShader.h
 DiffuseShader.h
 Shape.h

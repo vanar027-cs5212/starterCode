@@ -1,12 +1,14 @@
 #pragma once
 
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <unordered_map>
 #include "ISceneLoader.h"
 #include "Scene.h"
 #include "Camera.h"
+#include "Mesh.h"
 #include "Sphere.h"
 #include "Triangle.h"
 #include "LambertianShader.h"
@@ -21,14 +23,16 @@ class SceneLoader : public ISceneLoader {
     Scene &m_targetScene;// Reference to the external scene
     int m_pixelWidth;
     int m_pixelHeight;
+    std::string m_basePath;
     std::unordered_map<std::string, std::shared_ptr<Shader>> m_shaders;
 
   public:
     // The caller provides the scene to be filled and target framebuffer dimensions
-    SceneLoader(Scene &sceneToPopulate, int pixelWidth = 1000, int pixelHeight = 1000)
+    SceneLoader(Scene &sceneToPopulate, int pixelWidth = 1000, int pixelHeight = 1000, const std::string &basePath = "")
       : m_targetScene(sceneToPopulate),
         m_pixelWidth(pixelWidth),
         m_pixelHeight(pixelHeight),
+        m_basePath(basePath),
         numShaders(0),
         numTextures(0) {}
 
@@ -173,6 +177,13 @@ class SceneLoader : public ISceneLoader {
         // Bottom (-Y)
         m_targetScene.addShape(std::make_shared<Triangle>(p000, p100, p101, shader));
         m_targetScene.addShape(std::make_shared<Triangle>(p000, p101, p001, shader));
+      } else if (shapeDesc.type == "mesh") {
+        std::filesystem::path meshPath(shapeDesc.meshFilePath);
+        if (meshPath.is_relative() && !m_basePath.empty()) {
+          meshPath = std::filesystem::path(m_basePath) / meshPath;
+        }
+        std::shared_ptr<Shader> defaultShader = shader ? shader : std::make_shared<NormalShader>();
+        m_targetScene.addShape(std::make_shared<OBJMesh>(meshPath.string(), defaultShader));
       } else {
         printf("Unsupported shape type: %s\n", shapeDesc.type.c_str());
       }

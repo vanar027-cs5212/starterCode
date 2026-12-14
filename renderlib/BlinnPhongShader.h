@@ -1,6 +1,7 @@
 #ifndef BLINNPHONGSHADER_H
 #define BLINNPHONGSHADER_H
 #include "Shader.h"
+#include "Scene.h"
 
 class BlinnPhongShader : public Shader {
   public:

@@ -110,28 +110,13 @@ int main(void) {
 
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
-  glClearColor(0.4, 0.2, 0.6, 1.0);
+  glClearColor(0, 0, 0, 0);
+  // glClearColor(0.4, 0.2, 0.6, 1.0);
 
   int fb_width, fb_height;
   glfwGetFramebufferSize(window, &fb_width, &fb_height);
   glViewport(0, 0, fb_width, fb_height);
 
-  // Need to set a projection matrix that fits the aspect ratio set
-  // by the window frame.
-  //
-  // The ortho parameters, in order: left, right, bottom, top, zNear, zFar
-  // float halfWidth = 15.0 / 2.0;
-  // float halfHeight = halfWidth / aspectRatio;
-  // float left = -halfWidth;
-  // float right = halfWidth;
-  // float bottom = -halfHeight;
-  // float top = halfHeight;
-  // float near = -5.0f;
-  // float far = 5.0f;
-  // glm::mat4 orthoMatrix =
-  //   glm::ortho(-halfWidth, halfWidth, -halfHeight, halfHeight, near, far);
-  // float fov = glm::radians(45.0f);
-  // glm::mat4 perspMatrix = glm::perspective(fov, aspectRatio, zNear, zFar);
   // Clipping distances sent to Camera getProjection
   float zNear = 0.1f;
   float zFar = 100.0f;
@@ -205,6 +190,7 @@ int main(void) {
 
   // Lighting and material parameters
   glm::vec4 lightPosWorld(0.0f, 0.0f, 5.0f, 1.0f);
+  // glm::vec4 lightPosWorld(0.0f, 0.0f, 1.0f, 1.0f);
   glm::vec3 diffuseColor(.8f, 0.3f, 0.7f), specularColor(1.0f, 0.8f, 0.9f);
   float phongExp = 32.0f;
 
@@ -317,6 +303,7 @@ int main(void) {
          SPACE = currKeys[GLFW_KEY_SPACE];
 
 
+    // TODO: make light move when L is pressed :D
     // set up axis movement
     if (ctrl) {
       // ctrl = rotation

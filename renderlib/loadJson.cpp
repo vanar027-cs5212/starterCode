@@ -76,7 +76,9 @@ int main(int argc, char **argv) {
   Scene scene;
   scene.setAntialiasSampleCount(samples);
 
-  auto loader = std::make_shared<SceneLoader>(scene, width, height);
+  std::string sceneDir = std::filesystem::path(inputFile).parent_path().string();
+  auto loader = std::make_shared<SceneLoader>(scene, width, height, sceneDir);
+
   SceneParser_JSON parser(loader);
   parser.parseFileData(inputFile);
 
