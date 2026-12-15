@@ -12,7 +12,10 @@ Color.h
 Framebuffer.h Framebuffer.cpp
 PointLight.h
 Ray.h
+ISceneLoader.h
 Scene.h Scene.cpp
+SceneLoader.h
+SceneParser_JSON.h SceneParser_JSON.cpp
 Vec3.h
 Shader.h
 SolidShader.h
@@ -30,6 +33,7 @@ Triangle.h Triangle.cpp
 target_link_libraries(renderlib PUBLIC cs4212-util)
 target_link_libraries(renderlib PUBLIC PNG::PNG)
 target_link_libraries(renderlib PUBLIC ZLIB::ZLIB)
+target_link_libraries(renderlib PUBLIC nlohmann_json::nlohmann_json)
 
 if (OpenMP_CXX_FOUND)
   target_link_libraries(renderlib PRIVATE OpenMP::OpenMP_CXX)
@@ -57,9 +61,5 @@ target_link_libraries(triangleSpeedTest renderlib)
 add_executable(triangleBVHSpeedTest triangleBVHSpeedTest.cpp)
 target_link_libraries(triangleBVHSpeedTest renderlib)
 
-add_executable(loadJson
-loadJson.cpp
-ISceneLoader.h SceneLoader.h
-SceneParser_JSON.h SceneParser_JSON.cpp
-)
-target_link_libraries(loadJson PRIVATE renderlib nlohmann_json::nlohmann_json)
+add_executable(loadJson loadJson.cpp)
+target_link_libraries(loadJson PRIVATE renderlib)

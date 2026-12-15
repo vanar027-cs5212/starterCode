@@ -11,6 +11,7 @@
 
 class Scene;
 class Shape;
+class Triangle;
 
 struct HitRecord {
     Point3 point;// the point in space where the ray hit
@@ -32,6 +33,7 @@ class Shape {
     // On a hit, fills in hitRecord record with the closest such intersection.
     virtual bool hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const = 0;
     virtual AABB boundingBox() const = 0;
+    virtual void to_triangles(std::vector<Triangle> &triangles, int depth = 3) const {}
 
     void setShader(std::shared_ptr<Shader> shader) {
       this->shader = shader;

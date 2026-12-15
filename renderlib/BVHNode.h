@@ -13,6 +13,7 @@ class BVHNode : public Shape {
 
     bool hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const override;
     AABB boundingBox() const override;
+    void to_triangles(std::vector<Triangle> &triangles, int depth) const override;
 
   private:
     std::shared_ptr<Shape> left = nullptr;

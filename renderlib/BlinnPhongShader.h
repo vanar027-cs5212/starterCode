@@ -99,6 +99,10 @@ class BlinnPhongShader : public Shader {
       return result;
     }
 
+    Color getDiffuse() const { return color; }
+    Color getSpecular() const { return specColor; }
+    float getShininess() const { return shininess; }
+
   private:
     Color color;
     Color specColor;

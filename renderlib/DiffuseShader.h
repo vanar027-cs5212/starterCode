@@ -55,6 +55,8 @@ class DiffuseShader : public Shader {
       return result;
     }
 
+    Color getAlbedo() const { return albedo; }
+
   private:
     Color albedo;
 

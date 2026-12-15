@@ -3,6 +3,7 @@
 #include "NormalShader.h"
 #include "Shader.h"
 #include "BVHNode.h"
+#include "Triangle.h"
 
 // Initialize fallbackShader in Scene.cpp to avoid circular header dependency with NormalShader.h
 Scene::Scene() : bgColor(0, 0, 0, 1), fallbackShader(std::make_shared<NormalShader>()) {}
@@ -155,5 +156,25 @@ void Scene::render(Framebuffer &fb, Camera *cam, int maxDepth) const {
       // printf("Color: %f, %f, %f\n", c.x(), c.y(), c.z());
       fb.setPixelColor(x, y, c);
     }
+  }
+}
+
+void Scene::to_triangles(std::vector<Triangle> &triangles, int depth) const {
+  for (const auto &shape : shapes) {
+    if (shape) shape->to_triangles(triangles, depth);
+  }
+}
+
+void Scene::getModelData(std::vector<VertexData> *modelData, int depth) const {
+  if (!modelData) return;
+  std::vector<Triangle> tris;
+  to_triangles(tris, depth);
+
+  modelData->clear();
+  modelData->reserve(tris.size() * 3);
+  for (const auto &t : tris) {
+    modelData->push_back({ t.getA().to_glm(), t.getNA().to_glm() });
+    modelData->push_back({ t.getB().to_glm(), t.getNB().to_glm() });
+    modelData->push_back({ t.getC().to_glm(), t.getNC().to_glm() });
   }
 }

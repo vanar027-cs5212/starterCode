@@ -13,6 +13,16 @@ class Triangle : public Shape {
 
     bool hit(const Ray &r, double ray_tmin, double ray_tmax, HitRecord &hitRecord) const override;
     AABB boundingBox() const override;
+    void to_triangles(std::vector<Triangle> &triangles, int depth = 3) const override {
+      triangles.push_back(*this);
+    }
+
+    const Point3 &getA() const { return a; }
+    const Point3 &getB() const { return b; }
+    const Point3 &getC() const { return c; }
+    const Vec3 &getNA() const { return na; }
+    const Vec3 &getNB() const { return nb; }
+    const Vec3 &getNC() const { return nc; }
 
   protected:
     // float a, b, c;

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef SCENELOADER_H
+#define SCENELOADER_H
 
 #include <cmath>
 #include <filesystem>
@@ -20,7 +21,7 @@
 
 class SceneLoader : public ISceneLoader {
   private:
-    Scene &m_targetScene;// Reference to the external scene
+    std::shared_ptr<Scene> m_targetScene;// Reference to the external scene
     int m_pixelWidth;
     int m_pixelHeight;
     std::string m_basePath;
@@ -28,7 +29,7 @@ class SceneLoader : public ISceneLoader {
 
   public:
     // The caller provides the scene to be filled and target framebuffer dimensions
-    SceneLoader(Scene &sceneToPopulate, int pixelWidth = 1000, int pixelHeight = 1000, const std::string &basePath = "")
+    SceneLoader(std::shared_ptr<Scene> sceneToPopulate, int pixelWidth = 1000, int pixelHeight = 1000, const std::string &basePath = "")
       : m_targetScene(sceneToPopulate),
         m_pixelWidth(pixelWidth),
         m_pixelHeight(pixelHeight),
@@ -36,11 +37,11 @@ class SceneLoader : public ISceneLoader {
         numShaders(0),
         numTextures(0) {}
 
-    void reserveCameras(size_t count) override { m_targetScene.cameras.reserve(count); }
+    void reserveCameras(size_t count) override { m_targetScene->cameras.reserve(count); }
 
-    void reserveLights(size_t count) override { m_targetScene.lights.reserve(count); }
+    void reserveLights(size_t count) override { m_targetScene->lights.reserve(count); }
 
-    void reserveShapes(size_t count) override { m_targetScene.shapes.reserve(count); }
+    void reserveShapes(size_t count) override { m_targetScene->shapes.reserve(count); }
 
     void reserveShaders(size_t count) override {
       numShaders = static_cast<int>(count);
@@ -51,7 +52,7 @@ class SceneLoader : public ISceneLoader {
 
     void setSceneParams(const SceneParams &sparams) override {
       printf("Setting scene params.\n");
-      m_targetScene.setBgColor(Color(sparams.bgColor.x, sparams.bgColor.y, sparams.bgColor.z));
+      m_targetScene->setBgColor(Color(sparams.bgColor.x, sparams.bgColor.y, sparams.bgColor.z));
     }
 
     void addCamera(const std::string &name, const std::string &type, const ISceneLoader::vec &pos, const ISceneLoader::vec &viewDir, float focalLength, float imagePlaneWidth) override {
@@ -75,16 +76,16 @@ class SceneLoader : public ISceneLoader {
         cam = std::make_shared<PerspectiveCamera>(
           origin, U, V, W, m_pixelWidth, m_pixelHeight, imagePlaneWidth, focalLength);
       }
-      m_targetScene.addCamera(cam);
+      m_targetScene->addCamera(cam);
     }
 
     void addPointLight(const ISceneLoader::vec &pos,
       const ISceneLoader::vec &intensity) override {
-      printf("Creating point light.\n");
+      // printf("Creating point light.\n");
       PointLight light(
         Point3(pos.x, pos.y, pos.z),
         Color(intensity.x, intensity.y, intensity.z));
-      m_targetScene.addLight(light);
+      m_targetScene->addLight(light);
     }
 
     void addAreaLight(const ISceneLoader::vec &pos,
@@ -96,7 +97,7 @@ class SceneLoader : public ISceneLoader {
       PointLight light(
         Point3(pos.x, pos.y, pos.z),
         Color(color.x, color.y, color.z));
-      m_targetScene.addLight(light);
+      m_targetScene->addLight(light);
     }
 
     void addShader(const ISceneLoader::ShaderDesc &shaderDesc) override {
@@ -140,12 +141,12 @@ class SceneLoader : public ISceneLoader {
 
       if (shapeDesc.type == "sphere") {
         Point3 center(shapeDesc.center.x, shapeDesc.center.y, shapeDesc.center.z);
-        m_targetScene.addShape(std::make_shared<Sphere>(center, shapeDesc.radius, shader));
+        m_targetScene->addShape(std::make_shared<Sphere>(center, shapeDesc.radius, shader));
       } else if (shapeDesc.type == "triangle") {
         Point3 v0(shapeDesc.v0.x, shapeDesc.v0.y, shapeDesc.v0.z);
         Point3 v1(shapeDesc.v1.x, shapeDesc.v1.y, shapeDesc.v1.z);
         Point3 v2(shapeDesc.v2.x, shapeDesc.v2.y, shapeDesc.v2.z);
-        m_targetScene.addShape(std::make_shared<Triangle>(v0, v1, v2, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(v0, v1, v2, shader));
       } else if (shapeDesc.type == "box") {
         Point3 mn(shapeDesc.minPt.x, shapeDesc.minPt.y, shapeDesc.minPt.z);
         Point3 mx(shapeDesc.maxPt.x, shapeDesc.maxPt.y, shapeDesc.maxPt.z);
@@ -160,30 +161,30 @@ class SceneLoader : public ISceneLoader {
         Point3 p011(mn.x(), mx.y(), mx.z());
 
         // Front (+Z)
-        m_targetScene.addShape(std::make_shared<Triangle>(p001, p101, p111, shader));
-        m_targetScene.addShape(std::make_shared<Triangle>(p001, p111, p011, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p001, p101, p111, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p001, p111, p011, shader));
         // Back (-Z)
-        m_targetScene.addShape(std::make_shared<Triangle>(p100, p000, p010, shader));
-        m_targetScene.addShape(std::make_shared<Triangle>(p100, p010, p110, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p100, p000, p010, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p100, p010, p110, shader));
         // Left (-X)
-        m_targetScene.addShape(std::make_shared<Triangle>(p000, p001, p011, shader));
-        m_targetScene.addShape(std::make_shared<Triangle>(p000, p011, p010, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p000, p001, p011, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p000, p011, p010, shader));
         // Right (+X)
-        m_targetScene.addShape(std::make_shared<Triangle>(p101, p100, p110, shader));
-        m_targetScene.addShape(std::make_shared<Triangle>(p101, p110, p111, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p101, p100, p110, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p101, p110, p111, shader));
         // Top (+Y)
-        m_targetScene.addShape(std::make_shared<Triangle>(p011, p111, p110, shader));
-        m_targetScene.addShape(std::make_shared<Triangle>(p011, p110, p010, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p011, p111, p110, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p011, p110, p010, shader));
         // Bottom (-Y)
-        m_targetScene.addShape(std::make_shared<Triangle>(p000, p100, p101, shader));
-        m_targetScene.addShape(std::make_shared<Triangle>(p000, p101, p001, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p000, p100, p101, shader));
+        m_targetScene->addShape(std::make_shared<Triangle>(p000, p101, p001, shader));
       } else if (shapeDesc.type == "mesh") {
         std::filesystem::path meshPath(shapeDesc.meshFilePath);
         if (meshPath.is_relative() && !m_basePath.empty()) {
           meshPath = std::filesystem::path(m_basePath) / meshPath;
         }
         std::shared_ptr<Shader> defaultShader = shader ? shader : std::make_shared<NormalShader>();
-        m_targetScene.addShape(std::make_shared<OBJMesh>(meshPath.string(), defaultShader));
+        m_targetScene->addShape(std::make_shared<OBJMesh>(meshPath.string(), defaultShader));
       } else {
         printf("Unsupported shape type: %s\n", shapeDesc.type.c_str());
       }
@@ -197,3 +198,5 @@ class SceneLoader : public ISceneLoader {
     int numShaders;
     int numTextures;
 };
+
+#endif// SCENELOADER_H

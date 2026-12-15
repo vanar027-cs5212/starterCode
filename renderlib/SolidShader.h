@@ -13,6 +13,8 @@ class SolidShader : public Shader {
     };
 
 
+    Color getColor() const { return color; }
+
   private:
     Color color;
 };

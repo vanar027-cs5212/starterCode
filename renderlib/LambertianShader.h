@@ -44,6 +44,8 @@ class LambertianShader : public Shader {
     };
 
 
+    Color getDiffuse() const { return kd; }
+
   private:
     Color kd;// diffuse color of the material
 };

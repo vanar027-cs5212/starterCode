@@ -56,3 +56,8 @@ bool BVHNode::hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord
 AABB BVHNode::boundingBox() const {
   return box;
 }
+
+void BVHNode::to_triangles(std::vector<Triangle> &triangles, int depth) const {
+  if (left) left->to_triangles(triangles, depth);
+  if (right) right->to_triangles(triangles, depth);
+}

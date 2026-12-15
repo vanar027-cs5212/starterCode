@@ -101,3 +101,7 @@ bool OBJMesh::hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord
 AABB OBJMesh::boundingBox() const {
   return m_modelRoot ? m_modelRoot->boundingBox() : AABB();
 }
+
+void OBJMesh::to_triangles(std::vector<Triangle> &triangles, int depth) const {
+  if (m_modelRoot) m_modelRoot->to_triangles(triangles, depth);
+}
