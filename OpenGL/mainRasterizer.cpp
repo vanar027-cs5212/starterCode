@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include <bitset>
+#include <unistd.h>
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
@@ -205,54 +206,34 @@ int main(int argc, char **argv) {
       moveRight = (A || LEFT);// move scene left
       moveUp = (S || DOWN);// move scene down
       moveDown = (W || UP);// move scene up
-      moveForward = E;// move scene toward viewer
-      moveBackward = Q;// move scene away from viewer
+      moveForward = Q;// move scene toward viewer
+      moveBackward = E;// move scene away from viewer
     } else {
       // no shift = camera translation
       moveLeft = (A || LEFT);// move camera left
       moveRight = (D || RIGHT);// move camera right
       moveUp = (W || UP);// move camera up
       moveDown = (S || DOWN);// move camera down
-      moveForward = Q;// move camera forward
-      moveBackward = E;// move camera backward
+      moveForward = E;// move camera forward
+      moveBackward = Q;// move camera backward
     }
 
-    // TODO: make light move with some control (tfgh?)
     // TODO: scene rotation; either rotate every object in the scene or rotate the camera around the center of the scene
     // rotating camera seems more straightforward and shouldn't make a visual difference to the viewer?
     // actually lights will affect it if they don't rotate with the camera. maybe ctrl-shift rotates the camera around the center,
     // and i add yet another rotational control to spin the scene and preserving the camera at a constant location
 
-    // if (shift) {
-    //   if (J) {
-    //     // translate light left
-    //     lightPosWorld -= glm::vec4(camera->getU().to_glm(), 0.0f) * moveRatePerFrame;
-    //   } else if (L) {
-    //     // translate light right
-    //     lightPosWorld += glm::vec4(camera->getU().to_glm(), 0.0f) * moveRatePerFrame;
-    //   }
-    //   if (I) {
-    //     // translate light up
-    //     lightPosWorld += glm::vec4(camera->getV().to_glm(), 0.0f) * moveRatePerFrame;
-    //   } else if (K) {
-    //     // translate light down
-    //     lightPosWorld -= glm::vec4(camera->getV().to_glm(), 0.0f) * moveRatePerFrame;
-    //   }
-    //   if (U) {
-    //     // translate light backward
-    //     lightPosWorld -= glm::vec4(camera->getW().to_glm(), 0.0f) * moveRatePerFrame;
-    //   } else if (O) {
-    //     // translate light forward
-    //     lightPosWorld += glm::vec4(camera->getW().to_glm(), 0.0f) * moveRatePerFrame;
-    //   }
-    // } else {
-    yawLeft = J;// rotate camera left
-    yawRight = L;// rotate camera right
-    pitchUp = I;// rotate camera up
-    pitchDown = K;// rotate camera down
-    rollLeft = U;// rotate camera left
-    rollRight = O;// rotate camera right
-    // }
+    if (shift) {
+      // rotate camera around center of scene
+    } else {
+      // rotate camera in place
+      yawLeft = J;// rotate camera left
+      yawRight = L;// rotate camera right
+      pitchUp = I;// rotate camera up
+      pitchDown = K;// rotate camera down
+      rollLeft = U;// rotate camera left
+      rollRight = O;// rotate camera right
+    }
 
 
     // doubletime!
@@ -283,11 +264,11 @@ int main(int argc, char **argv) {
 
     // Z axis
     if (moveForward) {
-      camera->adjustPos(1, camera->getW(), moveRatePerFrame);
-      ppos("mov cam backward", camera);
-    } else if (moveBackward) {
       camera->adjustPos(-1, camera->getW(), moveRatePerFrame);
       ppos("mov cam forward", camera);
+    } else if (moveBackward) {
+      camera->adjustPos(1, camera->getW(), moveRatePerFrame);
+      ppos("mov cam backward", camera);
     }
 
     // ROTATION
@@ -374,11 +355,14 @@ int main(int argc, char **argv) {
         Shift + W/A/S/D: move scene up/down/left/right (opposite of camera movement)
         Shift + Arrow keys: move scene up/down/left/right (opposite of camera movement)
         Shift + Q/E: move scene toward/away from viewer (opposite of camera movement)
-        Ctrl + W/A/S/D/Q/E: rotate camera in place (pitch/yaw/roll)
+        I/J/K/L/U/O: rotate camera in place (pitch/yaw/roll)
+        Space: double movement/rotation speed
         P: switch projection mode
         R: toggle rotation of the model
-        T: print fps
         C: reset camera to default position
+        M: toggle wireframe mode
+        X: export ray traced image in the background
+        T: print fps
         /: print camera info & help
         ESC: exit
       )");

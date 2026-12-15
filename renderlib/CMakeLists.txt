@@ -27,6 +27,7 @@ DiffuseShader.h
 Shape.h
 Sphere.h Sphere.cpp
 Triangle.h Triangle.cpp
+TransformedShape.h
 )
 
 # Link renderlib to external libs

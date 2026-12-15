@@ -73,8 +73,8 @@ int main(int argc, char **argv) {
   }
 
   Framebuffer fb(width, height);
-  Scene scene;
-  scene.setAntialiasSampleCount(samples);
+  auto scene = std::make_shared<Scene>();
+  scene->setAntialiasSampleCount(samples);
 
   std::string sceneDir = std::filesystem::path(inputFile).parent_path().string();
   auto loader = std::make_shared<SceneLoader>(scene, width, height, sceneDir);
@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
 
 
   std::shared_ptr<Camera> cam;
-  auto cameras = scene.getCameraList();
+  auto cameras = scene->getCameraList();
   if (!cameras.empty()) {
     cam = cameras[0];
   } else {
@@ -97,9 +97,9 @@ int main(int argc, char **argv) {
   std::chrono::time_point<std::chrono::high_resolution_clock> start, end;
   std::chrono::duration<double> elapsed;
 
-  scene.setUseBVH(true);
+  scene->setUseBVH(true);
   start = std::chrono::high_resolution_clock::now();
-  scene.render(fb, cam.get(), maxDepth);
+  scene->render(fb, cam.get(), maxDepth);
   end = std::chrono::high_resolution_clock::now();
   elapsed = end - start;
 

@@ -1,5 +1,6 @@
 #include "Rasterizer.h"
 
+#include <iostream>
 #include <unordered_map>
 
 #include "glm/gtc/type_ptr.hpp"
@@ -11,9 +12,7 @@
 #include "SolidShader.h"
 #include "Triangle.h"
 
-Rasterizer::ShaderProgram Rasterizer::ShaderProgram::load(
-  const std::string &vertPath,
-  const std::string &fragPath) {
+Rasterizer::ShaderProgram Rasterizer::ShaderProgram::load(const std::string &vertPath, const std::string &fragPath) {
   ShaderProgram sp;
   sp.glsl.addShader(vertPath, sivelab::GLSLObject::VERTEX_SHADER);
   sp.glsl.addShader(fragPath, sivelab::GLSLObject::FRAGMENT_SHADER);
@@ -23,7 +22,9 @@ Rasterizer::ShaderProgram Rasterizer::ShaderProgram::load(
   sp.viewMatrixID = sp.glsl.createUniform("viewMatrix");
   sp.modelMatrixID = sp.glsl.createUniform("modelMatrix");
   sp.normalMatrixID = sp.glsl.createUniform("normalMatrix");
-  sp.lightPosWorldID = sp.glsl.createUniform("lightPosWorld");
+  sp.numLightsID = sp.glsl.createUniform("numLights");
+  sp.lightPositionsID = sp.glsl.createUniform("lightPositions");
+  sp.lightIntensitiesID = sp.glsl.createUniform("lightIntensities");
   sp.camPosWorldID = sp.glsl.createUniform("camPosWorld");
   sp.diffuseComponentID = sp.glsl.createUniform("diffuseComponent");
   sp.specularComponentID = sp.glsl.createUniform("specularComponent");
@@ -63,9 +64,16 @@ void Rasterizer::loadScene(const std::shared_ptr<Scene> scene, int sphereDepth) 
     static_cast<float>(bg.z()),
     1.0f);
 
+  m_lightPositions.clear();
+  m_lightIntensities.clear();
   auto lights = scene->getLightList();
-  if (!lights.empty()) {
-    m_lightPosWorld = glm::vec4(lights[0].position.to_glm(), 1.0f);
+  for (size_t i = 0; i < lights.size() && i < MAX_LIGHTS; ++i) {
+    m_lightPositions.push_back(lights[i].position.to_glm());
+    m_lightIntensities.push_back(lights[i].intensity.to_glm());
+  }
+  if (lights.size() > MAX_LIGHTS) {
+    std::cerr << "Warning: scene has " << lights.size()
+              << " lights; clamping to MAX_LIGHTS (" << MAX_LIGHTS << ").\n";
   }
 
   std::vector<Triangle> tris;
@@ -145,6 +153,7 @@ void Rasterizer::render(const Camera &camera,
   glm::mat4 viewMatrix = camera.getViewMatrix();
   glm::mat4 normalMatrix = glm::transpose(glm::inverse(modelMatrix));
   glm::vec4 camPosWorld(camera.getOrigin().to_glm(), 1.0f);
+  int numLights = static_cast<int>(m_lightPositions.size());
 
   for (const auto &batch : m_batches) {
     const ShaderProgram &sp = m_shaders[static_cast<int>(batch.shaderKind)];
@@ -155,8 +164,12 @@ void Rasterizer::render(const Camera &camera,
     glUniformMatrix4fv(sp.modelMatrixID, 1, GL_FALSE, glm::value_ptr(modelMatrix));
     if (sp.normalMatrixID != -1)
       glUniformMatrix4fv(sp.normalMatrixID, 1, GL_FALSE, glm::value_ptr(normalMatrix));
-    if (sp.lightPosWorldID != -1)
-      glUniform4fv(sp.lightPosWorldID, 1, glm::value_ptr(m_lightPosWorld));
+    if (sp.numLightsID != -1)
+      glUniform1i(sp.numLightsID, numLights);
+    if (sp.lightPositionsID != -1 && numLights > 0)
+      glUniform3fv(sp.lightPositionsID, numLights, glm::value_ptr(m_lightPositions[0]));
+    if (sp.lightIntensitiesID != -1 && numLights > 0)
+      glUniform3fv(sp.lightIntensitiesID, numLights, glm::value_ptr(m_lightIntensities[0]));
     if (sp.camPosWorldID != -1)
       glUniform4fv(sp.camPosWorldID, 1, glm::value_ptr(camPosWorld));
     if (sp.diffuseComponentID != -1)

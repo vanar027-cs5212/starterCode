@@ -14,6 +14,8 @@
 
 class Rasterizer {
   public:
+    static constexpr int MAX_LIGHTS = 16;
+
     enum class ShaderKind {
       Lambertian = 0,
       BlinnPhong = 1,
@@ -33,9 +35,6 @@ class Rasterizer {
     void exportRT(std::string filename = "output.png", int width = 800, int height = 600, int depth = 1) const;
 
     void setWireframe(bool enabled) const;
-    void setLightPosWorld(const glm::vec4 &pos) { m_lightPosWorld = pos; }
-
-    glm::vec4 getLightPosWorld() const { return m_lightPosWorld; }
 
   private:
     struct ShaderProgram {
@@ -44,7 +43,9 @@ class Rasterizer {
         GLint viewMatrixID = -1;
         GLint modelMatrixID = -1;
         GLint normalMatrixID = -1;
-        GLint lightPosWorldID = -1;
+        GLint numLightsID = -1;
+        GLint lightPositionsID = -1;
+        GLint lightIntensitiesID = -1;
         GLint camPosWorldID = -1;
         GLint diffuseComponentID = -1;
         GLint specularComponentID = -1;
@@ -66,7 +67,8 @@ class Rasterizer {
     ShaderProgram m_shaders[3];
     std::vector<RenderBatch> m_batches;
     glm::vec4 m_bgColor = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
-    glm::vec4 m_lightPosWorld = glm::vec4(0.0f, 5.0f, 5.0f, 1.0f);
+    std::vector<glm::vec3> m_lightPositions;
+    std::vector<glm::vec3> m_lightIntensities;
 
     std::shared_ptr<Scene> scene;
 };

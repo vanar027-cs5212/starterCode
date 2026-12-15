@@ -18,6 +18,7 @@
 #include "DiffuseShader.h"
 #include "NormalShader.h"
 #include "SolidShader.h"
+#include "TransformedShape.h"
 
 class SceneLoader : public ISceneLoader {
   private:
@@ -139,14 +140,16 @@ class SceneLoader : public ISceneLoader {
         shader = it->second;
       }
 
+      auto addXFormed = [&](const std::shared_ptr<Shape> &child) { m_targetScene->addShape(shapeDesc.hasXForm ? std::make_shared<TransformedShape>(child, shapeDesc.localXForm) : child); };
+
       if (shapeDesc.type == "sphere") {
         Point3 center(shapeDesc.center.x, shapeDesc.center.y, shapeDesc.center.z);
-        m_targetScene->addShape(std::make_shared<Sphere>(center, shapeDesc.radius, shader));
+        addXFormed(std::make_shared<Sphere>(center, shapeDesc.radius, shader));
       } else if (shapeDesc.type == "triangle") {
         Point3 v0(shapeDesc.v0.x, shapeDesc.v0.y, shapeDesc.v0.z);
         Point3 v1(shapeDesc.v1.x, shapeDesc.v1.y, shapeDesc.v1.z);
         Point3 v2(shapeDesc.v2.x, shapeDesc.v2.y, shapeDesc.v2.z);
-        m_targetScene->addShape(std::make_shared<Triangle>(v0, v1, v2, shader));
+        addXFormed(std::make_shared<Triangle>(v0, v1, v2, shader));
       } else if (shapeDesc.type == "box") {
         Point3 mn(shapeDesc.minPt.x, shapeDesc.minPt.y, shapeDesc.minPt.z);
         Point3 mx(shapeDesc.maxPt.x, shapeDesc.maxPt.y, shapeDesc.maxPt.z);
@@ -161,30 +164,30 @@ class SceneLoader : public ISceneLoader {
         Point3 p011(mn.x(), mx.y(), mx.z());
 
         // Front (+Z)
-        m_targetScene->addShape(std::make_shared<Triangle>(p001, p101, p111, shader));
-        m_targetScene->addShape(std::make_shared<Triangle>(p001, p111, p011, shader));
+        addXFormed(std::make_shared<Triangle>(p001, p101, p111, shader));
+        addXFormed(std::make_shared<Triangle>(p001, p111, p011, shader));
         // Back (-Z)
-        m_targetScene->addShape(std::make_shared<Triangle>(p100, p000, p010, shader));
-        m_targetScene->addShape(std::make_shared<Triangle>(p100, p010, p110, shader));
+        addXFormed(std::make_shared<Triangle>(p100, p000, p010, shader));
+        addXFormed(std::make_shared<Triangle>(p100, p010, p110, shader));
         // Left (-X)
-        m_targetScene->addShape(std::make_shared<Triangle>(p000, p001, p011, shader));
-        m_targetScene->addShape(std::make_shared<Triangle>(p000, p011, p010, shader));
+        addXFormed(std::make_shared<Triangle>(p000, p001, p011, shader));
+        addXFormed(std::make_shared<Triangle>(p000, p011, p010, shader));
         // Right (+X)
-        m_targetScene->addShape(std::make_shared<Triangle>(p101, p100, p110, shader));
-        m_targetScene->addShape(std::make_shared<Triangle>(p101, p110, p111, shader));
+        addXFormed(std::make_shared<Triangle>(p101, p100, p110, shader));
+        addXFormed(std::make_shared<Triangle>(p101, p110, p111, shader));
         // Top (+Y)
-        m_targetScene->addShape(std::make_shared<Triangle>(p011, p111, p110, shader));
-        m_targetScene->addShape(std::make_shared<Triangle>(p011, p110, p010, shader));
+        addXFormed(std::make_shared<Triangle>(p011, p111, p110, shader));
+        addXFormed(std::make_shared<Triangle>(p011, p110, p010, shader));
         // Bottom (-Y)
-        m_targetScene->addShape(std::make_shared<Triangle>(p000, p100, p101, shader));
-        m_targetScene->addShape(std::make_shared<Triangle>(p000, p101, p001, shader));
+        addXFormed(std::make_shared<Triangle>(p000, p100, p101, shader));
+        addXFormed(std::make_shared<Triangle>(p000, p101, p001, shader));
       } else if (shapeDesc.type == "mesh") {
         std::filesystem::path meshPath(shapeDesc.meshFilePath);
         if (meshPath.is_relative() && !m_basePath.empty()) {
           meshPath = std::filesystem::path(m_basePath) / meshPath;
         }
         std::shared_ptr<Shader> defaultShader = shader ? shader : std::make_shared<NormalShader>();
-        m_targetScene->addShape(std::make_shared<OBJMesh>(meshPath.string(), defaultShader));
+        addXFormed(std::make_shared<OBJMesh>(meshPath.string(), defaultShader));
       } else {
         printf("Unsupported shape type: %s\n", shapeDesc.type.c_str());
       }
