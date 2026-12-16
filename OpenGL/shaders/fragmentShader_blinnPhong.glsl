@@ -20,7 +20,7 @@ void main(void) {
   vec3 v = normalize(viewDir.xyz);
   vec3 result = vec3(0.0);
 
-  for (int i = 0; i < numLights; ++i) {
+  for (int i = 0; i < numLights; i++) {
     vec3 l = normalize(lightPositions[i] - fragPosWorld);
     float diff = max(0.0, dot(n, l));
     float spec = 0.0;

@@ -32,6 +32,27 @@ void ppos(const char *msg, Camera *camera) {
 }
 
 int main(int argc, char **argv) {
+  /* Create a windowed mode window and its OpenGL context */
+  int winWidth = 1920;
+  float aspectRatio = 16.0f / 10.0f;// winWidth / (float)winHeight;
+  int winHeight = winWidth / aspectRatio;
+
+
+  auto scene = std::make_shared<Scene>();
+  if (argc > 1) {
+    std::string inputFile = argv[1];
+    std::string sceneDir = std::filesystem::path(inputFile).parent_path().string();
+    auto loader = std::make_shared<SceneLoader>(scene, winWidth, winHeight, sceneDir);
+    SceneParser_JSON parser(loader);
+    parser.parseFileData(inputFile);
+  } else {
+    scene
+      ->addLight(PointLight(Point3(0.0, 0.0, 5.0), Color(1.f, 1.f, 1.f)))
+      ->addShape(std::make_shared<Sphere>(Point3(-3.2, 0.0, 0.0), 1.4, std::make_shared<LambertianShader>(Color(0.8f, 0.3f, 0.7f))))
+      ->addShape(std::make_shared<Sphere>(Point3(0.0, 0.0, 0.0), 1.4, std::make_shared<BlinnPhongShader>(Color(0.8f, 0.3f, 0.7f), Color(1.0f, 0.8f, 0.9f), 32.0f)))
+      ->addShape(std::make_shared<Sphere>(Point3(3.2, 0.0, 0.0), 1.4, std::make_shared<NormalShader>()));
+  }
+
   if (!glfwInit()) {
     exit(-1);
   }
@@ -41,10 +62,6 @@ int main(int argc, char **argv) {
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 
-  /* Create a windowed mode window and its OpenGL context */
-  int winWidth = 1000;
-  float aspectRatio = 1.0f;// 16.0 / 9.0; // winWidth / (float)winHeight;
-  int winHeight = winWidth / aspectRatio;
 
   GLFWwindow *window =
     glfwCreateWindow(winWidth, winHeight, "OpenGL Rasterizer", NULL, NULL);
@@ -71,8 +88,8 @@ int main(int argc, char **argv) {
 
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
-  // glClearColor(0, 0, 0, 0);
-  // glClearColor(0.4, 0.2, 0.6, 1.0);
+  glCullFace(GL_BACK);
+  glEnable(GL_CULL_FACE);
 
   int fb_width, fb_height;
   glfwGetFramebufferSize(window, &fb_width, &fb_height);
@@ -88,24 +105,6 @@ int main(int argc, char **argv) {
   // wireMesh: true = wireframe, false = filled in
   bool usePerspective = true, rotating = false, wireMesh = false;
 
-  GLint major_version;
-  glGetIntegerv(GL_MAJOR_VERSION, &major_version);
-  std::cout << "GL_MAJOR_VERSION: " << major_version << std::endl;
-
-  auto scene = std::make_shared<Scene>();
-  if (argc > 1) {
-    std::string inputFile = argv[1];
-    std::string sceneDir = std::filesystem::path(inputFile).parent_path().string();
-    auto loader = std::make_shared<SceneLoader>(scene, winWidth, winHeight, sceneDir);
-    SceneParser_JSON parser(loader);
-    parser.parseFileData(inputFile);
-  } else {
-    scene
-      ->addLight(PointLight(Point3(0.0, 0.0, 5.0), Color(1.f, 1.f, 1.f)))
-      ->addShape(std::make_shared<Sphere>(Point3(-3.2, 0.0, 0.0), 1.4, std::make_shared<LambertianShader>(Color(0.8f, 0.3f, 0.7f))))
-      ->addShape(std::make_shared<Sphere>(Point3(0.0, 0.0, 0.0), 1.4, std::make_shared<BlinnPhongShader>(Color(0.8f, 0.3f, 0.7f), Color(1.0f, 0.8f, 0.9f), 32.0f)))
-      ->addShape(std::make_shared<Sphere>(Point3(3.2, 0.0, 0.0), 1.4, std::make_shared<NormalShader>()));
-  }
 
   Rasterizer rasterizer;
   rasterizer.init("shaders");
@@ -163,7 +162,7 @@ int main(int argc, char **argv) {
     float moveRatePerFrame = 0.05f, rotateRatePerFrame = 0.01f;
 
     // control flags
-    bool shift = (currKeys[GLFW_KEY_LEFT_SHIFT] || currKeys[GLFW_KEY_RIGHT_SHIFT]), ctrl = (currKeys[GLFW_KEY_LEFT_CONTROL] || currKeys[GLFW_KEY_RIGHT_CONTROL]);
+    bool shift = (currKeys[GLFW_KEY_LEFT_SHIFT] || currKeys[GLFW_KEY_RIGHT_SHIFT]), ctrl = (currKeys[GLFW_KEY_LEFT_CONTROL] || currKeys[GLFW_KEY_RIGHT_CONTROL]), alt = (currKeys[GLFW_KEY_LEFT_ALT] || currKeys[GLFW_KEY_RIGHT_ALT]);
     // translation flags
     bool moveLeft = false, moveRight = false, moveUp = false, moveDown = false, moveForward = false, moveBackward = false;
     // rotation flags
@@ -238,8 +237,15 @@ int main(int argc, char **argv) {
 
     // doubletime!
     if (SPACE) {
-      moveRatePerFrame *= 2.0f;
-      rotateRatePerFrame *= 2.0f;
+      float mod = 2.0f;
+      if (ctrl && alt)
+        mod = 0.25f;
+      if (ctrl)
+        mod = 0.5f;
+      else if (alt)
+        mod = 4.0f;
+      moveRatePerFrame *= mod;
+      rotateRatePerFrame *= mod;
     }
 
     // TRANSLATION

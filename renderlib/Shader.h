@@ -9,6 +9,7 @@ class Shader {
     Shader() {};
     virtual ~Shader() = default;
     virtual const Color getColor(const HitRecord &hitRecord, int depth = 1) const = 0;
+    virtual bool isEmitter() const { return false; }
 };
 
 #endif// SHADER_H

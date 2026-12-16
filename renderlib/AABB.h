@@ -46,7 +46,7 @@ class AABB {
       const Point3 &orig = r.origin();
       const Vec3 &dir = r.direction();
 
-      for (int axis = 0; axis < 3; ++axis) {
+      for (int axis = 0; axis < 3; axis++) {
         double invD = 1.0 / dir[axis];
         double t0 = (minPt[axis] - orig[axis]) * invD;
         double t1 = (maxPt[axis] - orig[axis]) * invD;

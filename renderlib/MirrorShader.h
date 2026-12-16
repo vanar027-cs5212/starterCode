@@ -33,7 +33,8 @@ class MirrorShader : public Shader {
           Ray shadowRay(hitRecord.point, toLight / lightDist);
           HitRecord shadowHit;
           if (!hitRecord.scene->hit(shadowRay, 0.001, lightDist, shadowHit)) {
-            ++litCount;
+            bool occluded = hitRecord.scene->hit(shadowRay, 0.001, lightDist, shadowHit) && (!shadowHit.shape || !shadowHit.shape->getShader() || !shadowHit.shape->getShader()->isEmitter());
+            if (!occluded) litCount++;
           }
         }
         double shadowFactor = static_cast<double>(litCount) / hitRecord.lights->size();

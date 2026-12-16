@@ -82,7 +82,8 @@ class BlinnPhongShader : public Shader {
           Ray shadowRay(hitRecord.point, lightDir);
           HitRecord shadowHit;
           if (hitRecord.scene->hit(shadowRay, 0.001, lightDist, shadowHit))
-            continue;
+            if (!shadowHit.shape || !shadowHit.shape->getShader() || !shadowHit.shape->getShader()->isEmitter())
+              continue;
         }
 
         double diff = std::max(0.0, dot(lightDir, normal));
@@ -93,7 +94,7 @@ class BlinnPhongShader : public Shader {
         }
         result += light.intensity * (diff * color + specularity * specColor);
       }
-      for (int i = 0; i < 3; ++i) {
+      for (int i = 0; i < 3; i++) {
         result[i] = std::min(1.0, result[i]);
       }
       return result;

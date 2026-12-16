@@ -23,7 +23,8 @@ class LambertianShader : public Shader {
           Ray shadowRay(hitRecord.point, l);
           HitRecord shadowHit;
           if (hitRecord.scene->hit(shadowRay, 0.001, lightDist, shadowHit))
-            continue;
+            if (!shadowHit.shape || !shadowHit.shape->getShader() || !shadowHit.shape->getShader()->isEmitter())
+              continue;
         }
 
         // cosine of angle between n and l; clamp so surfaces

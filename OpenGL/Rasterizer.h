@@ -19,7 +19,8 @@ class Rasterizer {
     enum class ShaderKind {
       Lambertian = 0,
       BlinnPhong = 1,
-      Normal = 2
+      Normal = 2,
+      Emissive = 3
     };
 
     Rasterizer() = default;
@@ -64,7 +65,7 @@ class Rasterizer {
         float phongExp = 32.0f;
     };
 
-    ShaderProgram m_shaders[3];
+    ShaderProgram m_shaders[4];
     std::vector<RenderBatch> m_batches;
     glm::vec4 m_bgColor = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
     std::vector<glm::vec3> m_lightPositions;

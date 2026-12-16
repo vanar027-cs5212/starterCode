@@ -16,6 +16,7 @@
 #include "BlinnPhongShader.h"
 #include "MirrorShader.h"
 #include "DiffuseShader.h"
+#include "EmitterShader.h"
 #include "NormalShader.h"
 #include "SolidShader.h"
 #include "TransformedShape.h"
@@ -123,6 +124,9 @@ class SceneLoader : public ISceneLoader {
         shader = std::make_shared<NormalShader>();
       } else if (shaderDesc.type == "Solid") {
         shader = std::make_shared<SolidShader>(diffuse);
+      } else if (shaderDesc.type == "Emitter") {
+        Color emission(shaderDesc.emission.data.x, shaderDesc.emission.data.y, shaderDesc.emission.data.z);
+        shader = std::make_shared<EmitterShader>(emission);
       } else {
         printf("Unsupported shader type '%s', falling back to LambertianShader.\n", shaderDesc.type.c_str());
         shader = std::make_shared<LambertianShader>(diffuse);

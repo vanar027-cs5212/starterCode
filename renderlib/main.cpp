@@ -108,8 +108,8 @@ void visualizeRay(Framebuffer &fb, float viewport_width, float focal_length) {
   auto *rayCam = new PerspectiveCamera(fb.getWidth(), fb.getHeight(), viewport_width, focal_length);
   auto *rayVis = new NormalShader();
 
-  for (int y = 0; y < fb.getHeight(); ++y) {
-    for (int x = 0; x < fb.getWidth(); ++x) {
+  for (int y = 0; y < fb.getHeight(); y++) {
+    for (int x = 0; x < fb.getWidth(); x++) {
       Ray r = rayCam->generateRay(x, y);
       fb.setPixelColor(x, y, rayVis->getColor(r.direction()));
     }
@@ -122,8 +122,8 @@ void drawSphere(Framebuffer &fb) {
   shared_ptr<Shape>
     s = make_shared<Sphere>(Point3(0, 0, -5), 1.0);
   Shader *sphereShader = new SolidShader(Color(1.f, 0.f, 1.f));
-  for (int y = 0; y < fb.getHeight(); ++y) {
-    for (int x = 0; x < fb.getWidth(); ++x) {
+  for (int y = 0; y < fb.getHeight(); y++) {
+    for (int x = 0; x < fb.getWidth(); x++) {
       Ray r = sphereCam->generateRay(x, y);
       HitRecord hr = HitRecord();
 
@@ -145,8 +145,8 @@ void drawOverlappingSpheres(Framebuffer &fb, const Color &innerClr, const Color 
   Sphere *innerSphere = new Sphere(Point3(0, 0, -5), 1.3);
   Shader *outerShader = new SolidShader(Color(outerClr));
   Shader *innerShader = new SolidShader(Color(innerClr));
-  for (int y = 0; y < fb.getHeight(); ++y) {
-    for (int x = 0; x < fb.getWidth(); ++x) {
+  for (int y = 0; y < fb.getHeight(); y++) {
+    for (int x = 0; x < fb.getWidth(); x++) {
       Ray r = sphereCam->generateRay(x, y);
       HitRecord hr = HitRecord();
 
@@ -174,8 +174,8 @@ void drawFlag(Framebuffer &fb) {
   Camera *cam = new PerspectiveCamera(fb.getWidth(), fb.getHeight(), 1.0f, 1.0f);
   Sphere *flagSphere = new Sphere(Point3(0, 0, -7), 1.0);
   Shader *flagShader = new SolidShader(Color(1.f, 1.f, 1.f));
-  for (int y = 0; y < fb.getHeight(); ++y) {
-    for (int x = 0; x < fb.getWidth(); ++x) {
+  for (int y = 0; y < fb.getHeight(); y++) {
+    for (int x = 0; x < fb.getWidth(); x++) {
       Ray r = cam->generateRay(x, y);
       HitRecord hr = HitRecord();
 
@@ -204,8 +204,8 @@ void drawScene(Framebuffer &fb) {
   // shapes[0]->setShader(make_shared<BlinnPhongShader>(Color(1.f, 1.f, 0.f), 32));
   printf("Scene created with %zu shapes and %zu lights\n", testScene->getShapeList().size(), testScene->getLightList().size());
 
-  for (int y = 0; y < fb.getHeight(); ++y) {
-    for (int x = 0; x < fb.getWidth(); ++x) {
+  for (int y = 0; y < fb.getHeight(); y++) {
+    for (int x = 0; x < fb.getWidth(); x++) {
       // printf("Generating ray for pixel x: %d, y: %d\n", x, y);
       Ray r = cam->generateRay(x, y);
       // printf("x: %d, y: %d, ray origin: %s, ray direction: %s\n", x, y, r.origin().toString().c_str(), r.direction().toString().c_str());

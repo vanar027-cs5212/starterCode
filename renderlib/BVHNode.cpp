@@ -25,7 +25,7 @@ BVHNode::BVHNode(std::vector<std::shared_ptr<Shape>> &objects, size_t start, siz
 
   // Merge all bounding boxes to find the longest axis
   AABB bounds = objects[start]->boundingBox();
-  for (size_t i = start + 1; i < end; ++i) {
+  for (size_t i = start + 1; i < end; i++) {
     bounds = AABB(bounds, objects[i]->boundingBox());
   }
   int axis = bounds.longestAxis();

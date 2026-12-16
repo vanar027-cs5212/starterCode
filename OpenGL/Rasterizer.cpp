@@ -7,6 +7,7 @@
 
 #include "BlinnPhongShader.h"
 #include "DiffuseShader.h"
+#include "EmitterShader.h"
 #include "LambertianShader.h"
 #include "NormalShader.h"
 #include "SolidShader.h"
@@ -44,6 +45,8 @@ void Rasterizer::init(const std::string &shaderDir) {
     ShaderProgram::load(vert, shaderDir + "/fragmentShader_blinnPhong.glsl");
   m_shaders[static_cast<int>(ShaderKind::Normal)] =
     ShaderProgram::load(vert, shaderDir + "/fragmentShader_normal.glsl");
+  m_shaders[static_cast<int>(ShaderKind::Emissive)] =
+    ShaderProgram::load(vert, shaderDir + "/fragmentShader_emissive.glsl");
 }
 
 void Rasterizer::clearBatches() {
@@ -67,7 +70,7 @@ void Rasterizer::loadScene(const std::shared_ptr<Scene> scene, int sphereDepth) 
   m_lightPositions.clear();
   m_lightIntensities.clear();
   auto lights = scene->getLightList();
-  for (size_t i = 0; i < lights.size() && i < MAX_LIGHTS; ++i) {
+  for (size_t i = 0; i < lights.size() && i < MAX_LIGHTS; i++) {
     m_lightPositions.push_back(lights[i].position.to_glm());
     m_lightIntensities.push_back(lights[i].intensity.to_glm());
   }
@@ -112,6 +115,9 @@ void Rasterizer::loadScene(const std::shared_ptr<Scene> scene, int sphereDepth) 
     } else if (const auto *solid = dynamic_cast<const SolidShader *>(shaderPtr)) {
       batch.shaderKind = ShaderKind::Lambertian;
       batch.diffuseColor = solid->getColor().to_glm();
+    } else if (const auto *emitter = dynamic_cast<const EmitterShader *>(shaderPtr)) {
+      batch.shaderKind = ShaderKind::Emissive;
+      batch.diffuseColor = emitter->getEmission().to_glm();
     } else {
       batch.shaderKind = ShaderKind::Normal;
     }

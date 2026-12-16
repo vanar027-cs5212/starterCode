@@ -103,19 +103,21 @@ void SceneParser_JSON::parseJSONData(const json &json_data) {
     }
   }
 
-  // Lights
-  if (json_context.contains("light")) {
-    loader->reserveLights(json_context["light"].size());
-    for (auto &light : json_context["light"]) {
-      parseLight(light);
-    }
-  }
 
   // Shaders
   if (json_context.contains("shader")) {
     loader->reserveShaders(json_context["shader"].size());
     for (auto &shader : json_context["shader"]) {
       parseShader(shader);
+    }
+  }
+
+
+  // Lights
+  if (json_context.contains("light")) {
+    loader->reserveLights(json_context["light"].size());
+    for (auto &light : json_context["light"]) {
+      parseLight(light);
     }
   }
 
@@ -170,12 +172,27 @@ void SceneParser_JSON::parseLight(const json &light) {
 
   if (type == "shape") {
     if (light.contains("shape") && light["shape"].is_object()) {
-      const auto &shapeObj = light["shape"];
-      if (shapeObj.contains("center")) {
-        position = shapeObj["center"];
+      // const auto &shapeObj = light["shape"];
+      // if (shapeObj.contains("center")) {
+      //   position = shapeObj["center"];
+      // }
+      // }
+      // loader->addPointLight(position, radiantEnergy);
+      json shapeObj = light["shape"];
+      if (!shapeObj.contains("shader")) {
+        static int shapeLightCounter = 0;
+        std::string emitterName = "__shape_light_emitter_" + std::to_string(shapeLightCounter++);
+        ISceneLoader::ShaderDesc emitterDesc;
+        emitterDesc.name = emitterName;
+        emitterDesc.type = "Emitter";
+        emitterDesc.emission.data = radiantEnergy;
+        loader->addShader(emitterDesc);
+        shapeObj["shader"] = { { "ref", emitterName } };
       }
+      parseShape(shapeObj);
+    } else {
+      loader->addPointLight(position, radiantEnergy);
     }
-    loader->addPointLight(position, radiantEnergy);
   } else if (type == "area") {
     position = light["position"];
 

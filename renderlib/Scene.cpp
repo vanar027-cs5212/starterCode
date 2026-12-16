@@ -1,6 +1,7 @@
 #include <random>
 #include "Scene.h"
 #include "NormalShader.h"
+#include "EmitterShader.h"
 #include "Shader.h"
 #include "BVHNode.h"
 #include "Triangle.h"
@@ -11,6 +12,9 @@ Scene::Scene(const Color &bgColor) : bgColor(bgColor), fallbackShader(std::make_
 
 Scene *Scene::addShape(std::shared_ptr<Shape> shape) {
   shapes.push_back(shape);
+  if (shape && shape->getShader())
+    if (auto emitter = std::dynamic_pointer_cast<EmitterShader>(shape->getShader()))
+      lights.emplace_back(shape->boundingBox().centroid(), emitter->getEmission());
   bvhRoot = nullptr;
   return this;
 }
@@ -135,8 +139,8 @@ float randomOffset() {
 
 void Scene::render(Framebuffer &fb, Camera *cam, int maxDepth) const {
 #pragma omp parallel for
-  for (int y = 0; y < fb.getHeight(); ++y) {
-    for (int x = 0; x < fb.getWidth(); ++x) {
+  for (int y = 0; y < fb.getHeight(); y++) {
+    for (int x = 0; x < fb.getWidth(); x++) {
       Color c(0.f, 0.f, 0.f);
       if (antialias_sample_count <= 1) {
         Ray r = cam->generateRay(x + 0.5f, y + 0.5f);

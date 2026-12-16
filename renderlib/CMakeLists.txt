@@ -17,14 +17,17 @@ Scene.h Scene.cpp
 SceneLoader.h
 SceneParser_JSON.h SceneParser_JSON.cpp
 Vec3.h
+# Shaders
 Shader.h
 SolidShader.h
 LambertianShader.h
 BlinnPhongShader.h
-Mesh.h Mesh.cpp
-MirrorShader.h
 DiffuseShader.h
+EmitterShader.h
+MirrorShader.h
+# Shapes
 Shape.h
+Mesh.h Mesh.cpp
 Sphere.h Sphere.cpp
 Triangle.h Triangle.cpp
 TransformedShape.h
@@ -37,7 +40,7 @@ target_link_libraries(renderlib PUBLIC ZLIB::ZLIB)
 target_link_libraries(renderlib PUBLIC nlohmann_json::nlohmann_json)
 
 if (OpenMP_CXX_FOUND)
-  target_link_libraries(renderlib PRIVATE OpenMP::OpenMP_CXX)
+  target_link_libraries(renderlib PUBLIC OpenMP::OpenMP_CXX)
 endif()
 
 # Create executables & link to renderlib [which links to other needed libs]
