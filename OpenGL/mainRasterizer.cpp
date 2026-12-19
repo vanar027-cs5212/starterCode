@@ -61,7 +61,7 @@ int main(int argc, char **argv) {
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
   glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
   glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
-
+  glfwWindowHint(GLFW_FOCUSED, GLFW_TRUE);
 
   GLFWwindow *window =
     glfwCreateWindow(winWidth, winHeight, "OpenGL Rasterizer", NULL, NULL);
@@ -88,8 +88,8 @@ int main(int argc, char **argv) {
 
   glEnable(GL_DEPTH_TEST);
   glDepthFunc(GL_LESS);
-  glCullFace(GL_BACK);
-  glEnable(GL_CULL_FACE);
+  // glCullFace(GL_BACK);
+  // glEnable(GL_CULL_FACE);
 
   int fb_width, fb_height;
   glfwGetFramebufferSize(window, &fb_width, &fb_height);
@@ -110,6 +110,7 @@ int main(int argc, char **argv) {
   rasterizer.init("shaders");
   rasterizer.loadScene(scene, 3);
   rasterizer.setWireframe(wireMesh);
+  Point3 sceneCenter = scene->getBoundingBox().centroid();
 
   // Initialize camera from loaded scene or fall back to default
   Vec3 m_ogPos(0, 0, 10.0f), m_U(1, 0, 0), m_V(0, 1, 0), m_W(0, 0, 1);
@@ -130,6 +131,10 @@ int main(int argc, char **argv) {
 
   double timeDiff = 0.0, startFrameTime = 0.0, endFrameTime = 0.0;
   std::bitset<GLFW_KEY_LAST + 1> prevKeys, currKeys, justPressed, justReleased;
+
+  glfwPollEvents();
+  glfwShowWindow(window);
+  glfwFocusWindow(window);
 
   /* Loop until the user closes the window */
   while (!glfwWindowShouldClose(window)) {
@@ -222,18 +227,28 @@ int main(int argc, char **argv) {
     // actually lights will affect it if they don't rotate with the camera. maybe ctrl-shift rotates the camera around the center,
     // and i add yet another rotational control to spin the scene and preserving the camera at a constant location
 
-    if (shift) {
-      // rotate camera around center of scene
-    } else {
-      // rotate camera in place
-      yawLeft = J;// rotate camera left
-      yawRight = L;// rotate camera right
-      pitchUp = I;// rotate camera up
-      pitchDown = K;// rotate camera down
-      rollLeft = U;// rotate camera left
-      rollRight = O;// rotate camera right
-    }
+    // if (shift) {
+    //   // rotate camera around center of scene
+    // } else {
+    // rotate camera in place
+    yawLeft = J;// rotate camera left
+    yawRight = L;// rotate camera right
+    pitchUp = I;// rotate camera up
+    pitchDown = K;// rotate camera down
+    rollLeft = U;// rotate camera left
+    rollRight = O;// rotate camera right
+    // }
 
+    // Apply rotation to the camera
+    auto applyRotation = [&](int dir, const Vec3 &axis, const char *msg) {
+      if (shift) {
+        camera->adjustOrbit(sceneCenter, -dir, axis, rotateRatePerFrame);
+        ppos((std::string("orbit") + msg).c_str(), camera);
+      } else {
+        camera->adjustRotation(dir, axis, rotateRatePerFrame);
+        ppos(msg, camera);
+      }
+    };
 
     // doubletime!
     if (SPACE) {
@@ -251,55 +266,49 @@ int main(int argc, char **argv) {
     // TRANSLATION
     // X axis
     if (moveLeft) {
-      camera->adjustPos(-1, camera->getU(), moveRatePerFrame);
+      camera->adjustPosition(-1, camera->getU(), moveRatePerFrame);
       ppos("mov cam left", camera);
     } else if (moveRight) {
-      camera->adjustPos(1, camera->getU(), moveRatePerFrame);
+      camera->adjustPosition(1, camera->getU(), moveRatePerFrame);
       ppos("mov cam right", camera);
     }
 
     // Y axis
     if (moveUp) {
-      camera->adjustPos(1, camera->getV(), moveRatePerFrame);
+      camera->adjustPosition(1, camera->getV(), moveRatePerFrame);
       ppos("mov cam up", camera);
     } else if (moveDown) {
       // move down
-      camera->adjustPos(-1, camera->getV(), moveRatePerFrame);
+      camera->adjustPosition(-1, camera->getV(), moveRatePerFrame);
       ppos("mov cam down", camera);
     }
 
     // Z axis
     if (moveForward) {
-      camera->adjustPos(-1, camera->getW(), moveRatePerFrame);
+      camera->adjustPosition(-1, camera->getW(), moveRatePerFrame);
       ppos("mov cam forward", camera);
     } else if (moveBackward) {
-      camera->adjustPos(1, camera->getW(), moveRatePerFrame);
+      camera->adjustPosition(1, camera->getW(), moveRatePerFrame);
       ppos("mov cam backward", camera);
     }
 
     // ROTATION
     if (yawLeft) {
-      camera->adjustRot(1, camera->getV(), rotateRatePerFrame);
-      ppos("yaw left", camera);
+      applyRotation(1, camera->getV(), "yaw left");
     } else if (yawRight) {
-      camera->adjustRot(-1, camera->getV(), rotateRatePerFrame);
-      ppos("yaw right", camera);
+      applyRotation(-1, camera->getV(), "yaw right");
     }
 
     if (pitchUp) {
-      camera->adjustRot(1, camera->getU(), rotateRatePerFrame);
-      ppos("pitch up", camera);
+      applyRotation(1, camera->getU(), "pitch up");
     } else if (pitchDown) {
-      camera->adjustRot(-1, camera->getU(), rotateRatePerFrame);
-      ppos("pitch down", camera);
+      applyRotation(-1, camera->getU(), "pitch down");
     }
 
     if (rollLeft) {
-      camera->adjustRot(1, camera->getW(), rotateRatePerFrame);
-      ppos("roll left", camera);
+      applyRotation(1, camera->getW(), "roll left");
     } else if (rollRight) {
-      camera->adjustRot(-1, camera->getW(), rotateRatePerFrame);
-      ppos("roll right", camera);
+      applyRotation(-1, camera->getW(), "roll right");
     }
 
     /** CONTROL KEYS */
@@ -351,17 +360,19 @@ int main(int argc, char **argv) {
       printf("Camera U: %s\n", camera->getU().toString().c_str());
       printf("Camera V: %s\n", camera->getV().toString().c_str());
       printf("Camera W: %s\n", camera->getW().toString().c_str());
+      printf("Scene center: %s\n", sceneCenter.toString().c_str());
       printf("fps: %f\n", 1.0 / timeDiff);
       printf("timeDiff: %f\n", timeDiff);
       printf("frameTime: %f\n", startFrameTime);
       printf(R"(Controls:
         W/A/S/D: move camera up/left/down/right
         Arrow keys: move camera up/left/down/right (same as W/A/S/D)
-        Q/E: move camera forward/backward
+        Q/E: move camera backward/forward
         Shift + W/A/S/D: move scene up/down/left/right (opposite of camera movement)
         Shift + Arrow keys: move scene up/down/left/right (opposite of camera movement)
         Shift + Q/E: move scene toward/away from viewer (opposite of camera movement)
         I/J/K/L/U/O: rotate camera in place (pitch/yaw/roll)
+        Shift + I/J/K/L/U/O: orbit camera around center of scene (pitch/yaw/roll)
         Space: double movement/rotation speed
         P: switch projection mode
         R: toggle rotation of the model

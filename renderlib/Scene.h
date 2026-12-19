@@ -32,14 +32,15 @@ class Scene {
     Scene *setAntialiasSampleCount(int count);
     Scene *setUseBVH(bool enable);
 
-    std::vector<std::shared_ptr<Shape>> getShapeList() const;
-    std::vector<std::shared_ptr<Camera>> getCameraList() const;
-    std::vector<PointLight> getLightList() const;
-    int getAntialiasSampleCount() const;
-    std::shared_ptr<Shader> getFallbackShader() const;
+    int getAntialiasSampleCount() const { return antialias_sample_count; };
     Color getBgColor() const { return bgColor; }
-    bool getUseBVH() const;
-    std::shared_ptr<Shape> getBvhRoot() const;
+    bool getUseBVH() const { return !(bvhRoot == nullptr); };
+    std::vector<std::shared_ptr<Shape>> getShapeList() const { return shapes; }
+    std::vector<std::shared_ptr<Camera>> getCameraList() const { return cameras; }
+    std::vector<PointLight> getLightList() const { return lights; }
+    std::shared_ptr<Shape> getBvhRoot() const { return bvhRoot; }
+    std::shared_ptr<Shader> getFallbackShader() const { return fallbackShader; }
+    AABB getBoundingBox() const;
 
     bool hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const;
     Color computeRayColor(const Ray &r, int depth = 1) const;

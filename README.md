@@ -1,4 +1,101 @@
 # Student-Added
+## OpenGL/Gold Render
+### Notes
+* The binary is located at `./buildVCPkg/OpenGL/mainRasterizer`. You must `cd buildVCPkg/OpenGL` then `./mainRasterizer` or it won't be able to find the `glsl` shaders.
+* To load a json file use `./mainRasterizer /path/to/json`. For example, `./mainRasterizer ../../loadables/solar_system.json`
+* If no file is provided, it will default to a three-sphere test scene.
+
+### Gold Project
+```sh
+# Running the program
+$ git clone https://github.com/vanar027-cs5212/starterCode vanar027-starterCode && cd vanar027-starterCode
+$ cmake . --preset=default
+$ cd buildVCPkg
+$ make -j
+$ cd OpenGL
+$ ./mainRasterizer ../../loadables/solar_system.json
+```
+#### Camera Controls
+* TL;DR: `WASD` to translate, `QE` to zoom, `IK` for pitch, `JL` for yaw, `UO` for roll.  Space + any key doubles movement speed.  `Shift + WASDQE` moves the scene instead of the camera.  `Shift + IJKLUO` orbits the camera around the scene.
+```
+╒═════════════════════════════════════════╤══════════════════════╕
+│                 Action                  │        Key(s)        │
+╞═════════════════════════════════════════╪══════════════════════╡
+│           Move camera up (+Y)           │         W, ↑         │
+├─────────────────────────────────────────┼──────────────────────┤
+│          Move camera down (-Y)          │         S, ↓         │
+├─────────────────────────────────────────┼──────────────────────┤
+│          Move camera left (-X)          │         A, ←         │
+├─────────────────────────────────────────┼──────────────────────┤
+│         Move camera right (+X)          │         D, →         │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Move camera backward (-Z)        │          Q           │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Move camera forward (+Z)         │          E           │
+├─────────────────────────────────────────┼──────────────────────┤
+│           Move scene up (+Y)            │ Shift + W, Shift + ↑ │
+├─────────────────────────────────────────┼──────────────────────┤
+│          Move scene down (-Y)           │ Shift + S, Shift + ↓ │
+├─────────────────────────────────────────┼──────────────────────┤
+│          Move scene left (-X)           │ Shift + A, Shift + ← │
+├─────────────────────────────────────────┼──────────────────────┤
+│          Move scene right (+X)          │ Shift + D, Shift + → │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Move scene backward (-Z)         │      Shift + Q       │
+├─────────────────────────────────────────┼──────────────────────┤
+│         Move scene forward (+Z)         │      Shift + E       │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Rotate camera left (-yaw)        │          J           │
+├─────────────────────────────────────────┼──────────────────────┤
+│       Rotate camera right (+yaw)        │          L           │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Rotate camera up (+pitch)        │          I           │
+├─────────────────────────────────────────┼──────────────────────┤
+│       Rotate camera down (-pitch)       │          K           │
+├─────────────────────────────────────────┼──────────────────────┤
+│ Rotate camera counter-clockwise (-roll) │          U           │
+├─────────────────────────────────────────┼──────────────────────┤
+│     Rotate camera clockwise (+roll)     │          O           │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Orbit camera left (-yaw)         │      Shift + J       │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Orbit camera right (+yaw)        │      Shift + L       │
+├─────────────────────────────────────────┼──────────────────────┤
+│        Orbit camera up (+pitch)         │      Shift + I       │
+├─────────────────────────────────────────┼──────────────────────┤
+│       Orbit camera down (-pitch)        │      Shift + K       │
+├─────────────────────────────────────────┼──────────────────────┤
+│ Orbit camera counter-clockwise (-roll)  │      Shift + U       │
+├─────────────────────────────────────────┼──────────────────────┤
+│     Orbit camera clockwise (+roll)      │      Shift + O       │
+├─────────────────────────────────────────┼──────────────────────┤
+│              Reset camera               │          C           │
+├─────────────────────────────────────────┼──────────────────────┤
+│          Double movement speed          │   Space + any key    │
+╘═════════════════════════════════════════╧══════════════════════╛
+```
+### Other Controls
+```
+╒════════════════════════════════════════════╤══════════╕
+│                   Action                   │  Key(s)  │
+╞════════════════════════════════════════════╪══════════╡
+│ Toggle perspective/orthographic projection │    P     │
+├────────────────────────────────────────────┼──────────┤
+│      Toggle wireframe/solid rendering      │    M     │
+├────────────────────────────────────────────┼──────────┤
+│      Toggle constant scene  rotation       │    R     │
+├────────────────────────────────────────────┼──────────┤
+│          Export ray-traced image           │    X     │
+├────────────────────────────────────────────┼──────────┤
+│                 Print FPS                  │    T     │
+├────────────────────────────────────────────┼──────────┤
+│                 Print help                 │    /     │
+├────────────────────────────────────────────┼──────────┤
+│                Quit program                │   ESC    │
+╘════════════════════════════════════════════╧══════════╛
+```
+
+
 ## JSON Loader
 * To generate an image from a json file, use `./buildVCPkg/renderlib/loadJson`. Run it with no arguments to see available options.
 

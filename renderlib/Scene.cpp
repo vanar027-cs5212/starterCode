@@ -58,20 +58,24 @@ Scene *Scene::setUseBVH(bool enable) {
   return this;
 }
 
-std::vector<std::shared_ptr<Shape>> Scene::getShapeList() const { return shapes; }
+AABB Scene::getBoundingBox() const {
+  if (bvhRoot != nullptr) {
+    return bvhRoot->boundingBox();
+  }
 
-std::vector<std::shared_ptr<Camera>> Scene::getCameraList() const { return cameras; }
-
-std::vector<PointLight> Scene::getLightList() const { return lights; }
-
-int Scene::getAntialiasSampleCount() const { return antialias_sample_count; }
-
-std::shared_ptr<Shader> Scene::getFallbackShader() const { return fallbackShader; }
-
-bool Scene::getUseBVH() const { return !(bvhRoot == nullptr); }
-
-std::shared_ptr<Shape> Scene::getBvhRoot() const { return bvhRoot; }
-
+  AABB bounds;
+  bool initialized = false;
+  for (const auto &shape : shapes) {
+    if (!shape) continue;
+    if (!initialized) {
+      bounds = shape->boundingBox();
+      initialized = true;
+    } else {
+      bounds = AABB(bounds, shape->boundingBox());
+    }
+  }
+  return bounds;
+}
 
 bool Scene::hit(const Ray &r, double t_min, double t_max, HitRecord &hitRecord) const {
   if (bvhRoot != nullptr) {

@@ -6,7 +6,7 @@ cmake-build-debug/
 .idea/
 
 *.patch
-loadables
+loadables/skip
 
 # backup files
 *~

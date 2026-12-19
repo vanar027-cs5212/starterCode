@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <unordered_map>
+#include <chrono>
 
 #include "glm/gtc/type_ptr.hpp"
 
@@ -150,9 +151,7 @@ void Rasterizer::setWireframe(bool enabled) const {
   glPolygonMode(GL_FRONT_AND_BACK, enabled ? GL_LINE : GL_FILL);
 }
 
-void Rasterizer::render(const Camera &camera,
-  const glm::mat4 &projMatrix,
-  const glm::mat4 &modelMatrix) const {
+void Rasterizer::render(const Camera &camera, const glm::mat4 &projMatrix, const glm::mat4 &modelMatrix) const {
   glClearColor(m_bgColor.r, m_bgColor.g, m_bgColor.b, m_bgColor.a);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
@@ -199,8 +198,12 @@ void Rasterizer::exportRT(std::string filename, int width, int height, int depth
     return;
   }
   Framebuffer fb(width, height);
+  std::chrono::time_point<std::chrono::high_resolution_clock> start = std::chrono::high_resolution_clock::now(), end;
+  std::chrono::duration<double> elapsed;
   scene->setUseBVH(true);
   scene->render(fb, scene->getCameraList()[0].get(), depth);
   fb.exportAsPNG(filename);
-  printf("Exported scene to %s (%dx%d, depth=%d)\n", filename.c_str(), width, height, depth);
+  end = std::chrono::high_resolution_clock::now();
+  elapsed = end - start;
+  printf("Exported scene to %s (%dx%d, depth=%d) in %.2f seconds\n", filename.c_str(), width, height, depth, elapsed.count());
 }
